@@ -245,6 +245,8 @@ export function App() {
   const [fanJoinVibe, setFanJoinVibe] = useState('Front Row Hype');
   const [fanJoinColor, setFanJoinColor] = useState('#00f0ff');
   const [fanJoinBanner, setFanJoinBanner] = useState('');
+  const [showEndedBanner, setShowEndedBanner] = useState(false);
+  const wasConnectedAsFanRef = useRef(false);
   const lastAudioBroadcastRef = useRef(0);
   const isApplyingRemoteRef = useRef(false);
 
@@ -948,6 +950,18 @@ export function App() {
   // Fans opening an invite link only need a display name, no Backstage Pass / password
   const fanGuest = !currentUser && (Boolean(pendingRoomCode) || isAudience);
   const isAudienceRef = useRef(isAudience);
+
+  // Show "show ended" banner when host disconnects while we are watching as a fan
+  useEffect(() => {
+    if (isAudience) {
+      wasConnectedAsFanRef.current = true;
+      setShowEndedBanner(false);
+    } else if (wasConnectedAsFanRef.current && !isAudience && !pendingRoomCode) {
+      // We were connected as fan but are no longer — host ended / disconnected
+      wasConnectedAsFanRef.current = false;
+      setShowEndedBanner(true);
+    }
+  }, [isAudience, pendingRoomCode]);
   isAudienceRef.current = isAudience;
 
   // Optional browser Web Speech cue listener for smarter stand-up punchline timing
@@ -1587,6 +1601,35 @@ export function App() {
             <div className="onboarding-tip">
               <Disc3 size={14} />
               <span>Move mouse in Stage POV to look around • More options live under Settings</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Show-Ended overlay — displayed when host ends or disconnects while fan is watching */}
+      {showEndedBanner && (
+        <div className="onboarding-overlay show-ended-overlay" role="dialog" aria-live="assertive" aria-label="Show ended">
+          <div className="show-ended-card">
+            <div className="show-ended-icon" aria-hidden="true">🎤</div>
+            <h2 className="show-ended-title">The Show Has Ended</h2>
+            <p className="show-ended-sub">
+              {roomShowDetails?.title
+                ? `"${roomShowDetails.title}" has wrapped up.`
+                : 'The host ended the live room.'}
+              {' '}Thanks for being in the crowd!
+            </p>
+            <div className="show-ended-actions">
+              <a href="/" className="hero-btn primary show-ended-btn">
+                <span>🎸</span>
+                <span>Start Your Own Stage</span>
+              </a>
+              <button
+                type="button"
+                className="hero-btn secondary show-ended-btn"
+                onClick={() => setShowEndedBanner(false)}
+              >
+                Stay &amp; Explore
+              </button>
             </div>
           </div>
         </div>
