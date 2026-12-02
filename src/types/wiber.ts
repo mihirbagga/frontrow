@@ -102,6 +102,9 @@ export interface GigReport {
   dropsCount: number;
   topKey: string;
   audioUrl: string;
+  hasVideo: boolean;
+  isReels?: boolean;
+  mimeType: string;
   samples: GigSample[];
 }
 

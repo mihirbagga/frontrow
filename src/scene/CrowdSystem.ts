@@ -3,6 +3,7 @@ import { LIGHT_THEMES, type AudioFrame, type LightThemeId, type VenueId } from '
 import { CrowdBackdrop } from './CrowdBackdrop';
 
 type CrowdRole = 'dancer' | 'chatter' | 'filmer';
+type CrowdEnergyTier = 'chill' | 'groove' | 'hype' | 'observer';
 
 /**
  * Rendering model: every bot keeps a lightweight Object3D "skeleton" (bones + part
@@ -69,32 +70,36 @@ interface CrowdBot {
   phaseOffset: number;
   flashDelay: number;
   energyBias: number;
-  danceStyle: number; // 0 = 2-step bounce, 1 = fist-pump twist, 2 = shuffle groove, 3 = shoulder roll
+  energyTier: CrowdEnergyTier;
+  danceStyle: number; // 0..5 varied moves
   baseGlowColor: THREE.Color;
   role: CrowdRole;
   halfTime: boolean;
   timingLag: number;
   cheerTimer: number;
+  sipPhase: number;
   rider: CrowdBot | null;
   isRider: boolean;
 }
 
-// Real crowds are mostly black, grey, denim & white — with festival color sprinkled in
+// GTA-inspired streetwear palettes: Los Santos darks/denim + Vice City resort hues + Grove/Ballas accents
 const TOP_COLORS_NEUTRAL = [
-  '#0f0f12', '#18181b', '#1f2937', '#27272a', '#374151', '#52525b', '#e5e7eb', '#f8fafc',
-  '#f5f5f4', '#1e3a8a', '#7f1d1d', '#365314', '#78350f', '#4c1d95', '#0c4a6e', '#9a3412',
+  '#111116', '#18181b', '#222630', '#27272a', '#f8fafc', '#e5e7eb',
+  '#166534', '#581c87', '#7f1d1d', '#1e3a8a', '#78350f', '#374151',
 ];
-const TOP_COLORS_FESTIVAL = [
-  '#be185d', '#9f1239', '#6d28d9', '#0e7490', '#b45309', '#047857', '#c2410c', '#1d4ed8',
-  '#9d174d', '#5b21b6', '#3f6212',
+const TOP_COLORS_VICE = [
+  '#06b6d4', '#ec4899', '#f97316', '#eab308', '#10b981', '#8b5cf6',
+  '#e11d48', '#14b8a6', '#f43f5e', '#3b82f6', '#a855f7',
 ];
-const JACKET_COLORS = ['#1e3a8a', '#3b5998', '#111827', '#7c2d12', '#365314', '#991b1b', '#57534e'];
-const PANTS_COLORS = ['#1e293b', '#1f2a44', '#273c6b', '#3b4f7a', '#111114', '#292524', '#3f3f46', '#57534e', '#d6d3d1', '#78716c'];
-const SKIN_TONES = ['#ffe0bd', '#ffdbac', '#f1c27d', '#e0ac69', '#c68642', '#a0663a', '#8d5524', '#5c3a1e'];
-const HAIR_COLORS = ['#0b0a09', '#1e1b18', '#2c1f15', '#4a3728', '#6b4423', '#8b5a2b', '#b7894c', '#d4b483', '#7c2d12', '#f472b6', '#60a5fa', '#e5e7eb'];
-const SHOE_COLORS = ['#f8fafc', '#f1f5f9', '#111114', '#1f2937', '#e5e7eb', '#7f1d1d'];
+const JACKET_COLORS = ['#111217', '#1e293b', '#7f1d1d', '#14532d', '#7c2d12', '#312e81', '#451a03', '#3f3f46'];
+const PANTS_COLORS = ['#11131a', '#1e293b', '#1f2a44', '#2d3b55', '#27272a', '#3f3f46', '#57534e', '#4b5563', '#a8a29e', '#365314'];
+const SKIN_TONES = ['#ffe0bd', '#f7cba4', '#e8b484', '#d89b6a', '#be7d4a', '#985d34', '#7b4926', '#58331a'];
+const HAIR_COLORS = ['#0b0a09', '#1c1917', '#2c1f15', '#4a3728', '#6b4423', '#8b5a2b', '#b7894c', '#d4b483', '#7c2d12', '#f472b6', '#38bdf8', '#e5e7eb'];
+const SHOE_COLORS = ['#f8fafc', '#111114', '#b91c1c', '#1d4ed8', '#ca8a04', '#047857', '#374151'];
+const BANDANA_COLORS = ['#16a34a', '#7e22ce', '#dc2626', '#111827', '#eab308', '#0284c7', '#f8fafc'];
+const METAL_COLORS = ['#f5c451', '#facc15', '#e2e8f0', '#cbd5e1'];
 const ACCENT_COLORS = ['#00f0ff', '#ff2e93', '#a855f7', '#38bdf8', '#f59e0b', '#10b981', '#facc15'];
-const TOTEM_TEXTS = ['FRONTROW FAM', '♥ BASS ♥', 'DROP IT!', 'ONE MORE!', '✦ VIBES ✦'];
+const TOTEM_TEXTS = ['FRONTROW FAM', '♥ VICE VIBES ♥', 'DROP IT!', 'ONE MORE!', '✦ LOS SANTOS ✦'];
 
 const HIP_HEIGHT = 0.72;
 const ZERO_MATRIX = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -135,6 +140,7 @@ export class CrowdSystem {
   private dynamicGrowth = true;
   private currentCrowdFloat = 85;
   private autoSoothingBlend = 0;
+  private smoothSongIntensity = 0;
   private dropWaveAge = 10;
 
   // Instanced part pools
@@ -146,40 +152,66 @@ export class CrowdSystem {
   private themeSecondary = new THREE.Color();
   private tmpColor = new THREE.Color();
 
-  // Shared geometries
-  private shadowGeo = new THREE.CircleGeometry(0.3, 12);
-  private thighGeo = new THREE.CapsuleGeometry(0.07, 0.25, 2, 7);
-  private shinGeo = new THREE.CapsuleGeometry(0.056, 0.26, 2, 7);
-  private shoeGeo = new THREE.BoxGeometry(0.11, 0.075, 0.22);
-  private bootGeo = new THREE.BoxGeometry(0.12, 0.14, 0.2);
-  private pelvisGeo = new THREE.CylinderGeometry(0.15, 0.142, 0.17, 10);
-  private skirtGeo = new THREE.CylinderGeometry(0.15, 0.25, 0.3, 12, 1, true);
+  // Shared stylized low-poly GTA geometries
+  private shadowGeo = new THREE.CircleGeometry(0.32, 10);
+  private thighGeo = new THREE.CylinderGeometry(0.082, 0.068, 0.36, 8);
+  private shinGeo = new THREE.CylinderGeometry(0.064, 0.048, 0.36, 8);
+  private shoeGeo = new THREE.BoxGeometry(0.115, 0.065, 0.23);
+  private soleGeo = new THREE.BoxGeometry(0.122, 0.025, 0.24);
+  private bootGeo = new THREE.BoxGeometry(0.125, 0.13, 0.22);
+  private pelvisGeo = new THREE.CylinderGeometry(0.155, 0.145, 0.18, 8);
+  private beltGeo = new THREE.CylinderGeometry(0.158, 0.158, 0.036, 8);
+  private buckleGeo = new THREE.BoxGeometry(0.055, 0.038, 0.02);
+  private skirtGeo = new THREE.CylinderGeometry(0.15, 0.24, 0.29, 9, 1, true);
   private torsoGeo: THREE.LatheGeometry;
   private jacketGeo: THREE.LatheGeometry;
-  private hoodGeo = new THREE.SphereGeometry(0.13, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.5);
-  private neckGeo = new THREE.CylinderGeometry(0.052, 0.06, 0.12, 7);
-  private headGeo = new THREE.SphereGeometry(0.128, 12, 10);
-  private hairShortGeo = new THREE.SphereGeometry(0.136, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.52);
-  private hairBuzzGeo = new THREE.SphereGeometry(0.131, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.45);
-  private hairLongBackGeo = new THREE.CylinderGeometry(0.135, 0.155, 0.32, 10, 1, true, Math.PI * 0.5, Math.PI);
-  private hairAfroGeo = new THREE.SphereGeometry(0.19, 12, 9);
-  private bunGeo = new THREE.SphereGeometry(0.06, 8, 6);
-  private ponytailGeo = new THREE.CapsuleGeometry(0.038, 0.16, 2, 6);
-  private capCrownGeo = new THREE.SphereGeometry(0.143, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5);
-  private capBrimGeo = new THREE.BoxGeometry(0.18, 0.016, 0.14);
-  private beanieGeo = new THREE.SphereGeometry(0.148, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.56);
-  private pompomGeo = new THREE.SphereGeometry(0.04, 6, 5);
-  private bucketTopGeo = new THREE.CylinderGeometry(0.115, 0.14, 0.1, 12);
-  private bucketBrimGeo = new THREE.CylinderGeometry(0.215, 0.215, 0.012, 14);
-  private crownGeo = new THREE.TorusGeometry(0.135, 0.022, 5, 14);
-  private shadesGeo = new THREE.BoxGeometry(0.2, 0.042, 0.07);
-  private upperArmGeo = new THREE.CapsuleGeometry(0.047, 0.19, 2, 7);
-  private forearmGeo = new THREE.CapsuleGeometry(0.04, 0.18, 2, 7);
-  private handGeo = new THREE.SphereGeometry(0.042, 7, 6);
-  private bandGeo = new THREE.TorusGeometry(0.044, 0.012, 5, 10);
+  private vestGeo: THREE.LatheGeometry;
+  private collarGeo = new THREE.BoxGeometry(0.07, 0.08, 0.02);
+  private stripeGeo = new THREE.BoxGeometry(0.022, 0.23, 0.022);
+  private chainGeo = new THREE.TorusGeometry(0.092, 0.013, 6, 12, Math.PI * 1.15);
+  private pendantGeo = new THREE.OctahedronGeometry(0.022, 0);
+  private watchGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.024, 8);
+  private hoodGeo = new THREE.SphereGeometry(0.135, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  private neckGeo = new THREE.CylinderGeometry(0.054, 0.064, 0.12, 7);
+  // Sculpted GTA head + jawline + nose + ears + eyes
+  private headGeo = new THREE.SphereGeometry(0.128, 9, 7);
+  private jawGeo = new THREE.BoxGeometry(0.145, 0.088, 0.155);
+  private noseGeo = new THREE.ConeGeometry(0.022, 0.055, 4);
+  private earGeo = new THREE.BoxGeometry(0.022, 0.052, 0.036);
+  private eyeGeo = new THREE.BoxGeometry(0.026, 0.015, 0.015);
+  private browGeo = new THREE.BoxGeometry(0.038, 0.01, 0.018);
+  // GTA hairstyles & headwear
+  private hairShortGeo = new THREE.SphereGeometry(0.137, 9, 6, 0, Math.PI * 2, 0, Math.PI * 0.52);
+  private hairBuzzGeo = new THREE.SphereGeometry(0.131, 9, 6, 0, Math.PI * 2, 0, Math.PI * 0.45);
+  private hairFadeTopGeo = new THREE.BoxGeometry(0.155, 0.075, 0.19);
+  private hairHighTopGeo = new THREE.CylinderGeometry(0.115, 0.105, 0.11, 8);
+  private hairLongBackGeo = new THREE.CylinderGeometry(0.136, 0.156, 0.33, 8, 1, true, Math.PI * 0.5, Math.PI);
+  private hairAfroGeo = new THREE.DodecahedronGeometry(0.178, 1);
+  private dreadGeo = new THREE.CylinderGeometry(0.018, 0.014, 0.24, 5);
+  private bunGeo = new THREE.DodecahedronGeometry(0.058, 0);
+  private ponytailGeo = new THREE.CylinderGeometry(0.034, 0.022, 0.2, 6);
+  private bandanaGeo = new THREE.TorusGeometry(0.13, 0.022, 5, 10);
+  private capCrownGeo = new THREE.SphereGeometry(0.143, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  private capBrimGeo = new THREE.BoxGeometry(0.18, 0.016, 0.145);
+  private beanieGeo = new THREE.SphereGeometry(0.148, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.56);
+  private pompomGeo = new THREE.DodecahedronGeometry(0.04, 0);
+  private bucketTopGeo = new THREE.CylinderGeometry(0.115, 0.14, 0.1, 10);
+  private bucketBrimGeo = new THREE.CylinderGeometry(0.215, 0.215, 0.012, 12);
+  private crownGeo = new THREE.TorusGeometry(0.135, 0.022, 5, 12);
+  private shadesLensGeo = new THREE.BoxGeometry(0.074, 0.04, 0.022);
+  private shadesBridgeGeo = new THREE.BoxGeometry(0.18, 0.012, 0.018);
+  private upperArmGeo = new THREE.CylinderGeometry(0.052, 0.044, 0.25, 8);
+  private forearmGeo = new THREE.CylinderGeometry(0.042, 0.033, 0.24, 8);
+  private handGeo = new THREE.BoxGeometry(0.068, 0.078, 0.052);
+  private bandGeo = new THREE.TorusGeometry(0.042, 0.011, 5, 8);
   private stickGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.26, 6);
-  private cupGeo = new THREE.CylinderGeometry(0.036, 0.027, 0.11, 8);
-  private backpackGeo = new THREE.BoxGeometry(0.26, 0.32, 0.12);
+  private cupGeo = new THREE.CylinderGeometry(0.036, 0.027, 0.115, 8);
+  private cupRimGeo = new THREE.TorusGeometry(0.036, 0.0045, 5, 10);
+  private strawGeo = new THREE.CylinderGeometry(0.0035, 0.0035, 0.085, 5);
+  private bottleBodyGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.125, 8);
+  private bottleNeckGeo = new THREE.CylinderGeometry(0.012, 0.024, 0.07, 7);
+  private canGeo = new THREE.CylinderGeometry(0.026, 0.026, 0.105, 8);
+  private backpackGeo = new THREE.BoxGeometry(0.27, 0.34, 0.13);
   private phoneBodyGeo = new THREE.BoxGeometry(0.055, 0.1, 0.012);
   private flashBulbGeo = new THREE.SphereGeometry(0.045, 8, 6);
   private flashHaloGeo = new THREE.SphereGeometry(0.11, 8, 6);
@@ -187,9 +219,9 @@ export class CrowdSystem {
   constructor(private scene: THREE.Scene) {
     this.glowMat = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false });
     this.kindMats = {
-      matte: new THREE.MeshStandardMaterial({ roughness: 0.72, metalness: 0.03 }),
-      matteDouble: new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.02, side: THREE.DoubleSide }),
-      gloss: new THREE.MeshStandardMaterial({ roughness: 0.15, metalness: 0.85 }),
+      matte: new THREE.MeshStandardMaterial({ roughness: 0.68, metalness: 0.06, flatShading: true }),
+      matteDouble: new THREE.MeshStandardMaterial({ roughness: 0.72, metalness: 0.04, side: THREE.DoubleSide, flatShading: true }),
+      gloss: new THREE.MeshStandardMaterial({ roughness: 0.16, metalness: 0.88, flatShading: true }),
       glow: this.glowMat,
       emit: new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }),
       halo: new THREE.MeshBasicMaterial({
@@ -199,34 +231,44 @@ export class CrowdSystem {
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
-      shadow: new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.38, depthWrite: false }),
+      shadow: new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.4, depthWrite: false }),
       clear: new THREE.MeshStandardMaterial({ roughness: 0.15, transparent: true, opacity: 0.75 }),
     };
 
-    // Anatomical torso: narrow waist -> ribcage -> rounded shoulders, flattened front-to-back
+    // Sculpted athletic GTA torso: broad shoulders, tapered waist
     const torsoProfile = [
-      [0.0, -0.02], [0.135, -0.02], [0.14, 0.05], [0.148, 0.14], [0.168, 0.25],
-      [0.188, 0.33], [0.196, 0.385], [0.182, 0.428], [0.135, 0.46], [0.065, 0.474], [0.0, 0.478],
+      [0.0, -0.02], [0.132, -0.02], [0.136, 0.05], [0.148, 0.14], [0.175, 0.25],
+      [0.202, 0.33], [0.212, 0.388], [0.194, 0.432], [0.14, 0.464], [0.068, 0.476], [0.0, 0.48],
     ].map(([r, y]) => new THREE.Vector2(r, y));
-    this.torsoGeo = new THREE.LatheGeometry(torsoProfile, 12);
+    this.torsoGeo = new THREE.LatheGeometry(torsoProfile, 9);
     this.torsoGeo.scale(1, 1, 0.66);
-    // Open-front jacket / flannel shell (gap faces the stage, showing the tee underneath)
+    // Open-front jacket / Vice City open-collar shirt shell
     this.jacketGeo = new THREE.LatheGeometry(
-      torsoProfile.map((v) => new THREE.Vector2(v.x * 1.08 + (v.x > 0 ? 0.008 : 0), v.y)),
-      12,
-      0.5,
-      Math.PI * 2 - 1.0,
+      torsoProfile.map((v) => new THREE.Vector2(v.x * 1.09 + (v.x > 0 ? 0.008 : 0), v.y)),
+      9,
+      0.52,
+      Math.PI * 2 - 1.04,
     );
-    this.jacketGeo.scale(1, 1, 0.7);
+    this.jacketGeo.scale(1, 1, 0.72);
+    // Puffer vest shell (slightly shorter & puffier)
+    this.vestGeo = new THREE.LatheGeometry(
+      torsoProfile.slice(1, -1).map((v) => new THREE.Vector2(v.x * 1.13, v.y)),
+      9,
+      0.38,
+      Math.PI * 2 - 0.76,
+    );
+    this.vestGeo.scale(1, 1, 0.76);
 
     this.thighGeo.translate(0, -0.18, 0);
     this.shinGeo.translate(0, -0.18, 0);
-    this.upperArmGeo.translate(0, -0.13, 0);
+    this.upperArmGeo.translate(0, -0.125, 0);
     this.forearmGeo.translate(0, -0.12, 0);
     this.stickGeo.translate(0, 0.12, 0);
-    this.headGeo.scale(0.9, 1.05, 0.97);
+    this.headGeo.scale(0.88, 1.06, 0.96);
     this.ponytailGeo.translate(0, -0.1, 0);
-    this.hoodGeo.scale(1.15, 0.65, 0.9);
+    this.hoodGeo.scale(1.18, 0.66, 0.92);
+    this.noseGeo.rotateX(Math.PI * 0.42);
+    this.dreadGeo.translate(0, -0.11, 0);
 
     this.spawnCrowd();
     this.computeSocialNeighbors();
@@ -434,24 +476,31 @@ export class CrowdSystem {
     const frontRotY = angleToStage + (Math.random() - 0.5) * 0.32;
     root.rotation.y = frontRotY;
 
-    // ---- Body type & outfit ----
-    const femme = opts.rider ? true : chance(0.48);
-    const height = femme ? 0.86 + Math.random() * 0.14 : 0.94 + Math.random() * 0.18;
-    const shoulderW = femme ? 0.86 + Math.random() * 0.1 : 0.98 + Math.random() * 0.17;
-    const hipW = femme ? 1.06 + Math.random() * 0.12 : 0.95 + Math.random() * 0.08;
-    const girth = 0.92 + Math.random() * 0.2;
+    // ---- GTA Body type & streetwear outfit ----
+    const femme = opts.rider ? true : chance(0.46);
+    const height = femme ? 0.87 + Math.random() * 0.14 : 0.96 + Math.random() * 0.18;
+    const shoulderW = femme ? 0.88 + Math.random() * 0.1 : 1.02 + Math.random() * 0.18;
+    const hipW = femme ? 1.06 + Math.random() * 0.12 : 0.96 + Math.random() * 0.08;
+    const girth = 0.94 + Math.random() * 0.2;
     root.scale.setScalar(height);
 
     const skin = rnd(SKIN_TONES);
-    const topColor = chance(0.18) ? rnd(TOP_COLORS_FESTIVAL) : rnd(TOP_COLORS_NEUTRAL);
+    const topColor = chance(0.28) ? rnd(TOP_COLORS_VICE) : rnd(TOP_COLORS_NEUTRAL);
     const topRoll = Math.random();
-    const top: 'tee' | 'tank' | 'hoodie' | 'jacket' =
-      topRoll < 0.46 ? 'tee' : topRoll < 0.68 ? 'tank' : topRoll < 0.84 ? 'hoodie' : 'jacket';
+    const top: 'tee' | 'tank' | 'hoodie' | 'jacket' | 'vice' | 'vest' | 'track' =
+      topRoll < 0.22 ? 'tee'
+        : topRoll < 0.36 ? 'tank'
+          : topRoll < 0.5 ? 'hoodie'
+            : topRoll < 0.66 ? 'jacket'
+              : topRoll < 0.8 ? 'vice'
+                : topRoll < 0.9 ? 'vest'
+                  : 'track';
     const bottomRoll = Math.random();
     const bottom: 'jeans' | 'shorts' | 'skirt' =
-      femme && bottomRoll < 0.18 ? 'skirt' : bottomRoll < 0.72 ? 'jeans' : 'shorts';
-    const pants = rnd(PANTS_COLORS);
+      femme && bottomRoll < 0.18 ? 'skirt' : bottomRoll < 0.78 ? 'jeans' : 'shorts';
+    const pants = top === 'track' ? topColor : rnd(PANTS_COLORS);
     const accentHex = rnd(ACCENT_COLORS);
+    const metalColor = rnd(METAL_COLORS);
 
     // Ground contact shadow
     if (!opts.rider) {
@@ -471,8 +520,19 @@ export class CrowdSystem {
     pelvis.scale.set(hipW * girth, 1, girth);
     hips.add(pelvis);
 
+    // Belt + metallic GTA buckle
+    if (bottom !== 'skirt') {
+      const belt = this.part(this.beltGeo, 'matte', '#0c0c10');
+      belt.position.y = 0.105;
+      belt.scale.set(hipW * girth * 1.02, 1, girth * 1.02);
+      hips.add(belt);
+      const buckle = this.part(this.buckleGeo, 'gloss', metalColor);
+      buckle.position.set(0, 0.105, 0.155 * girth);
+      hips.add(buckle);
+    }
+
     if (bottom === 'skirt') {
-      const skirt = this.part(this.skirtGeo, 'matteDouble', rnd(PANTS_COLORS.concat(TOP_COLORS_FESTIVAL)));
+      const skirt = this.part(this.skirtGeo, 'matteDouble', rnd(PANTS_COLORS.concat(TOP_COLORS_VICE)));
       skirt.position.y = -0.08;
       skirt.scale.set(hipW, 1, 0.8);
       hips.add(skirt);
@@ -480,7 +540,7 @@ export class CrowdSystem {
 
     const legUpper = bottom === 'skirt' ? (chance(0.5) ? skin : '#111114') : pants;
     const legLower = bottom === 'jeans' ? pants : legUpper === pants ? skin : legUpper;
-    const boots = chance(0.2);
+    const boots = chance(0.22);
     const shoeColor = rnd(SHOE_COLORS);
 
     const buildLeg = (lx: number) => {
@@ -494,52 +554,89 @@ export class CrowdSystem {
       shin.position.set(0, -0.36, 0);
       shin.add(this.part(this.shinGeo, 'matte', legLower));
 
-      const shoe = this.part(boots ? this.bootGeo : this.shoeGeo, 'matte', shoeColor);
-      shoe.position.set(0, boots ? -0.31 : -0.34, 0.045);
-      shin.add(shoe);
+      if (boots) {
+        const shoe = this.part(this.bootGeo, 'matte', shoeColor);
+        shoe.position.set(0, -0.31, 0.045);
+        shin.add(shoe);
+      } else {
+        const sneaker = this.part(this.shoeGeo, 'matte', shoeColor);
+        sneaker.position.set(0, -0.33, 0.045);
+        const sole = this.part(this.soleGeo, 'matte', '#f8fafc');
+        sole.position.set(0, -0.365, 0.045);
+        shin.add(sneaker, sole);
+      }
 
       thigh.add(shin);
       hips.add(thigh);
       return { thigh, shin };
     };
 
-    const leftLeg = buildLeg(-0.1);
-    const rightLeg = buildLeg(0.1);
+    const leftLeg = buildLeg(-0.105);
+    const rightLeg = buildLeg(0.105);
 
     // Upper spine / chest pivot
     const chest = new THREE.Group();
     chest.position.set(0, 0.12, 0);
     hips.add(chest);
 
-    const torso = this.part(this.torsoGeo, 'matte', topColor);
+    const teeBaseColor = top === 'vice' ? '#f8fafc' : top === 'vest' ? rnd(['#f8fafc', '#18181b', '#ca8a04']) : topColor;
+    const torso = this.part(this.torsoGeo, 'matte', teeBaseColor);
     torso.scale.set(shoulderW * girth, 1, girth * (femme ? 1.04 : 1));
     chest.add(torso);
 
-    let sleeveColor = top === 'tank' ? skin : topColor;
+    let sleeveColor = top === 'tank' ? skin : top === 'vest' ? teeBaseColor : topColor;
     let sleeveKind: PartKind = 'matte';
-    let forearmColor = top === 'hoodie' ? topColor : skin;
+    let forearmColor = top === 'hoodie' || top === 'track' ? topColor : skin;
     let forearmKind: PartKind = 'matte';
 
-    if (top === 'jacket') {
-      const jacketColor = rnd(JACKET_COLORS);
-      const jacket = this.part(this.jacketGeo, 'matteDouble', jacketColor);
-      jacket.scale.copy(torso.scale);
-      chest.add(jacket);
-      sleeveColor = jacketColor;
-      forearmColor = jacketColor;
-      sleeveKind = 'matte';
-      forearmKind = 'matte';
-    }
-    if (top === 'hoodie') {
+    if (top === 'jacket' || top === 'vice') {
+      const shellColor = top === 'vice' ? rnd(TOP_COLORS_VICE) : rnd(JACKET_COLORS);
+      const isLeather = top === 'jacket' && chance(0.45);
+      const shell = this.part(this.jacketGeo, 'matteDouble', shellColor);
+      shell.scale.copy(torso.scale);
+      chest.add(shell);
+      if (top === 'vice') {
+        // Open resort-shirt lapels
+        for (const s of [-1, 1]) {
+          const lapel = this.part(this.collarGeo, 'matte', shellColor);
+          lapel.position.set(s * 0.075 * shoulderW, 0.41, 0.115 * girth);
+          lapel.rotation.set(-0.2, s * 0.2, s * 0.32);
+          chest.add(lapel);
+        }
+      }
+      sleeveColor = shellColor;
+      forearmColor = top === 'vice' ? skin : shellColor;
+      sleeveKind = isLeather ? 'gloss' : 'matte';
+      forearmKind = isLeather ? 'gloss' : 'matte';
+    } else if (top === 'vest') {
+      const vestColor = rnd(JACKET_COLORS);
+      const vest = this.part(this.vestGeo, 'matteDouble', vestColor);
+      vest.scale.copy(torso.scale);
+      chest.add(vest);
+    } else if (top === 'hoodie') {
       const hood = this.part(this.hoodGeo, 'matte', topColor);
       hood.position.set(0, 0.43, -0.1);
       hood.rotation.x = -0.6;
       chest.add(hood);
     }
 
-    if (chance(0.12) && !opts.rider) {
+    // Gold / Platinum Cuban-Link Chain + Pendant (~42% of crowd)
+    if (chance(0.42)) {
+      const chain = this.part(this.chainGeo, 'gloss', metalColor);
+      chain.position.set(0, 0.435, 0.052 * girth);
+      chain.rotation.x = Math.PI * 0.62;
+      chain.rotation.z = -Math.PI * 0.08;
+      chest.add(chain);
+      if (chance(0.55)) {
+        const pendant = this.part(this.pendantGeo, 'gloss', metalColor);
+        pendant.position.set(0, 0.35, 0.138 * girth);
+        chest.add(pendant);
+      }
+    }
+
+    if (chance(0.11) && !opts.rider) {
       const pack = this.part(this.backpackGeo, 'matte', rnd(['#111827', '#1f2937', '#7f1d1d', '#0e7490', '#4d7c0f', '#f59e0b']));
-      pack.position.set(0, 0.24, -0.17 * girth);
+      pack.position.set(0, 0.24, -0.175 * girth);
       chest.add(pack);
     }
 
@@ -547,26 +644,73 @@ export class CrowdSystem {
     neck.position.y = 0.5;
     chest.add(neck);
 
-    // ---- Head, hair & headwear ----
-    // `head` is an animated bone; the skull mesh hangs off it so hair/hats can share its scale
+    // ---- Sculpted GTA Head, facial features, hair & headwear ----
     const head = new THREE.Object3D();
-    head.position.y = 0.62;
+    head.position.y = 0.625;
     chest.add(head);
     const skull = this.part(this.headGeo, 'matte', skin);
     head.add(skull);
+
+    // Jawline, ears & nose bridge for recognizable GTA character silhouette
+    const jaw = this.part(this.jawGeo, 'matte', skin);
+    jaw.position.set(0, -0.065, 0.022);
+    jaw.scale.set(femme ? 0.88 : 1.0, 1, 0.95);
+    head.add(jaw);
+
+    const nose = this.part(this.noseGeo, 'matte', skin);
+    nose.position.set(0, 0.005, 0.118);
+    head.add(nose);
+
+    for (const side of [-1, 1]) {
+      const ear = this.part(this.earGeo, 'matte', skin);
+      ear.position.set(side * 0.114, 0.0, -0.005);
+      head.add(ear);
+    }
+
     const headwear = head;
 
-    const hairColor = chance(0.07) ? rnd(['#f472b6', '#60a5fa', '#a78bfa', '#34d399']) : rnd(HAIR_COLORS.slice(0, 9));
+    const hairColor = chance(0.08) ? rnd(['#f472b6', '#60a5fa', '#a78bfa', '#34d399']) : rnd(HAIR_COLORS.slice(0, 9));
     const styleRoll = Math.random();
     const hairStyle = femme
-      ? styleRoll < 0.42 ? 'long' : styleRoll < 0.64 ? 'ponytail' : styleRoll < 0.76 ? 'bun' : styleRoll < 0.88 ? 'afro' : 'short'
-      : styleRoll < 0.46 ? 'short' : styleRoll < 0.66 ? 'buzz' : styleRoll < 0.78 ? 'afro' : styleRoll < 0.88 ? 'long' : 'bun';
+      ? styleRoll < 0.36 ? 'long' : styleRoll < 0.56 ? 'ponytail' : styleRoll < 0.7 ? 'dreads' : styleRoll < 0.82 ? 'bun' : styleRoll < 0.92 ? 'afro' : 'short'
+      : styleRoll < 0.32 ? 'fade' : styleRoll < 0.5 ? 'buzz' : styleRoll < 0.66 ? 'hightop' : styleRoll < 0.8 ? 'dreads' : styleRoll < 0.9 ? 'afro' : 'short';
 
     if (hairStyle === 'afro') {
       const afro = this.part(this.hairAfroGeo, 'matte', hairColor);
-      afro.position.set(0, 0.045, -0.025);
-      afro.scale.set(femme ? 1.05 : 0.88, 0.92, 1.0);
+      afro.position.set(0, 0.048, -0.022);
+      afro.scale.set(femme ? 1.05 : 0.9, 0.92, 1.0);
       headwear.add(afro);
+    } else if (hairStyle === 'hightop') {
+      const base = this.part(this.hairBuzzGeo, 'matte', hairColor);
+      base.rotation.x = -0.3;
+      headwear.add(base);
+      const topBlock = this.part(this.hairHighTopGeo, 'matte', hairColor);
+      topBlock.position.set(0, 0.125, -0.008);
+      headwear.add(topBlock);
+    } else if (hairStyle === 'fade') {
+      const base = this.part(this.hairBuzzGeo, 'matte', hairColor);
+      base.rotation.x = -0.32;
+      headwear.add(base);
+      const pompadour = this.part(this.hairFadeTopGeo, 'matte', hairColor);
+      pompadour.position.set(0, 0.105, 0.012);
+      pompadour.rotation.x = -0.12;
+      headwear.add(pompadour);
+    } else if (hairStyle === 'dreads') {
+      const crown = this.part(this.hairBuzzGeo, 'matte', hairColor);
+      crown.rotation.x = -0.3;
+      headwear.add(crown);
+      for (const [dx, dz, rz] of [
+        [-0.09, -0.05, 0.18],
+        [0.09, -0.05, -0.18],
+        [-0.05, -0.11, 0.08],
+        [0.05, -0.11, -0.08],
+        [0, -0.12, 0],
+      ]) {
+        const lock = this.part(this.dreadGeo, 'matte', hairColor);
+        lock.position.set(dx, 0.04, dz);
+        lock.rotation.set(0.18, 0, rz);
+        headwear.add(lock);
+      }
     } else {
       const cap = this.part(hairStyle === 'buzz' ? this.hairBuzzGeo : this.hairShortGeo, 'matte', hairColor);
       cap.rotation.x = -0.32;
@@ -593,8 +737,8 @@ export class CrowdSystem {
     }
 
     const hatRoll = Math.random();
-    if (hairStyle !== 'afro' && hairStyle !== 'bun' && hatRoll < 0.15) {
-      const capColor = chance(0.5) ? accentHex : rnd(['#111827', '#f8fafc', '#1e3a8a', '#7f1d1d']);
+    if (hairStyle !== 'afro' && hairStyle !== 'bun' && hairStyle !== 'hightop' && hatRoll < 0.18) {
+      const capColor = chance(0.45) ? accentHex : rnd(['#111827', '#f8fafc', '#1e3a8a', '#7f1d1d', '#166534']);
       const capGroup = new THREE.Group();
       const crown = this.part(this.capCrownGeo, 'matte', capColor);
       crown.position.y = 0.02;
@@ -602,45 +746,72 @@ export class CrowdSystem {
       const brim = this.part(this.capBrimGeo, 'matte', capColor);
       brim.position.set(0, 0.035, 0.13);
       capGroup.add(brim);
-      if (chance(0.35)) capGroup.rotation.y = Math.PI; // backwards cap
+      if (chance(0.42)) capGroup.rotation.y = Math.PI; // backwards snapback
       headwear.add(capGroup);
-    } else if (hairStyle !== 'afro' && hatRoll < 0.22) {
+    } else if (hairStyle !== 'afro' && hatRoll < 0.28) {
+      // Iconic GTA Gang / Street Bandana wrapped around forehead
+      const bandana = this.part(this.bandanaGeo, 'matte', rnd(BANDANA_COLORS));
+      bandana.rotation.x = Math.PI / 2 - 0.14;
+      bandana.position.set(0, 0.055, 0.005);
+      headwear.add(bandana);
+    } else if (hairStyle !== 'afro' && hatRoll < 0.35) {
       const bucketColor = rnd(['#e7e5e4', '#1f2937', '#fde68a', '#a3e635', '#f9a8d4']);
       const topPart = this.part(this.bucketTopGeo, 'matte', bucketColor);
       topPart.position.y = 0.1;
       const brim = this.part(this.bucketBrimGeo, 'matte', bucketColor);
       brim.position.y = 0.05;
       headwear.add(topPart, brim);
-    } else if (hairStyle !== 'afro' && hatRoll < 0.29) {
+    } else if (hairStyle !== 'afro' && hatRoll < 0.42) {
       const beanieColor = rnd(['#111827', '#991b1b', '#ca8a04', '#334155', '#be185d']);
       const beanie = this.part(this.beanieGeo, 'matte', beanieColor);
       beanie.position.y = 0.008;
       headwear.add(beanie);
-      if (chance(0.4)) {
+      if (chance(0.35)) {
         const pom = this.part(this.pompomGeo, 'matte', beanieColor);
         pom.position.y = 0.155;
         headwear.add(pom);
       }
-    } else if (hatRoll < 0.36 && femme) {
-      // LED flower crown
+    } else if (hatRoll < 0.47 && femme) {
       const crown = this.part(this.crownGeo, 'glow', accentHex);
       crown.rotation.x = Math.PI / 2 - 0.2;
       crown.position.y = 0.06;
       headwear.add(crown);
     }
 
-    if (chance(0.3)) {
-      const shades = this.part(this.shadesGeo, 'gloss', '#0b1020');
-      shades.position.set(0, 0.02, 0.116);
-      headwear.add(shades);
+    if (chance(0.4)) {
+      // Iconic GTA Aviator / Wayfarer shades (2 lenses + metallic bridge)
+      const frameColor = chance(0.5) ? metalColor : '#090d16';
+      const bridge = this.part(this.shadesBridgeGeo, 'gloss', frameColor);
+      bridge.position.set(0, 0.032, 0.122);
+      headwear.add(bridge);
+      for (const side of [-1, 1]) {
+        const lens = this.part(this.shadesLensGeo, 'gloss', '#070b14');
+        lens.position.set(side * 0.048, 0.02, 0.12);
+        headwear.add(lens);
+      }
+    } else {
+      // Visible eyes + expressive brows when not wearing shades
+      for (const side of [-1, 1]) {
+        const eye = this.part(this.eyeGeo, 'matte', '#0f172a');
+        eye.position.set(side * 0.044, 0.018, 0.118);
+        const brow = this.part(this.browGeo, 'matte', hairColor);
+        brow.position.set(side * 0.044, 0.042, 0.12);
+        brow.rotation.z = side * -0.08;
+        headwear.add(eye, brow);
+      }
     }
 
     // ---- Articulated arms ----
-    const shoulderX = 0.205 * shoulderW * girth;
+    const shoulderX = 0.215 * shoulderW * girth;
     const buildArm = (side: number) => {
       const shoulder = new THREE.Group();
-      shoulder.position.set(side * shoulderX, 0.405, 0);
+      shoulder.position.set(side * shoulderX, 0.41, 0);
       shoulder.add(this.part(this.upperArmGeo, sleeveKind, sleeveColor));
+      if (top === 'track') {
+        const stripe = this.part(this.stripeGeo, 'matte', '#f8fafc');
+        stripe.position.set(side * 0.046, -0.125, 0);
+        shoulder.add(stripe);
+      }
 
       const forearm = new THREE.Group();
       forearm.position.set(0, -0.25, 0);
@@ -658,8 +829,12 @@ export class CrowdSystem {
     const left = buildArm(-1);
     const right = buildArm(1);
 
-    // Festival LED wristband
-    if (chance(0.55)) {
+    // Luxury watch or festival LED wristband
+    if (chance(0.35)) {
+      const watch = this.part(this.watchGeo, 'gloss', metalColor);
+      watch.position.y = -0.195;
+      left.forearm.add(watch);
+    } else if (chance(0.55)) {
       const band = this.part(this.bandGeo, 'glow', accentHex);
       band.rotation.x = Math.PI / 2;
       band.position.y = -0.19;
@@ -675,16 +850,81 @@ export class CrowdSystem {
       right.forearm.add(glowstickMesh);
     }
 
-    // Drink cup (left hand)
+    // ---- % Crowd Energy Personas (20% chill, 45% groove, 25% hype, 10% observer) ----
+    // Deterministic stratified mix + front-row bias so the crowd looks naturally varied
+    const tierRoll = ((index * 37) % 100) / 100;
+    const energyTier: CrowdEnergyTier = opts.rider
+      ? 'hype'
+      : tierRoll < 0.2
+        ? 'chill'
+        : tierRoll < 0.65
+          ? 'groove'
+          : tierRoll < 0.9
+            ? 'hype'
+            : 'observer';
+
+    const role: CrowdRole = opts.rider
+      ? 'dancer'
+      : energyTier === 'observer'
+        ? (chance(0.55) ? 'filmer' : 'chatter')
+        : energyTier === 'chill' && chance(0.35)
+          ? 'chatter'
+          : 'dancer';
+
+    const energyBias =
+      energyTier === 'chill'
+        ? 0.28 + Math.random() * 0.2
+        : energyTier === 'groove'
+          ? 0.64 + Math.random() * 0.28
+          : energyTier === 'hype'
+            ? 1.04 + Math.random() * 0.32
+            : 0.44 + Math.random() * 0.24;
+
+    const reactionSpeed =
+      energyTier === 'hype'
+        ? 3.0 + Math.random() * 1.6
+        : energyTier === 'groove'
+          ? 1.9 + Math.random() * 1.1
+          : 1.1 + Math.random() * 0.8;
+
+    // Drinks in hand (~80% of chill/chatters, ~45% of groovers, ~20% of hype crew)
     let cupMesh: THREE.Object3D | null = null;
-    const roleRoll = Math.random();
-    const role: CrowdRole = opts.rider ? 'dancer' : roleRoll < 0.11 ? 'chatter' : roleRoll < 0.2 ? 'filmer' : 'dancer';
-    if (role === 'chatter' || chance(0.14)) {
-      cupMesh = chance(0.5)
-        ? this.part(this.cupGeo, 'clear', '#fbbf24', { dynamic: true })
-        : this.part(this.cupGeo, 'matte', '#dc2626', { dynamic: true });
-      cupMesh.position.set(0, -0.27, 0.035);
-      left.forearm.add(cupMesh);
+    const drinkChance =
+      opts.rider ? 0 : role === 'chatter' ? 0.85 : energyTier === 'chill' ? 0.78 : energyTier === 'groove' ? 0.44 : energyTier === 'hype' ? 0.2 : 0.45;
+    if (chance(drinkChance)) {
+      const drinkGroup = new THREE.Group();
+      const drinkRoll = Math.random();
+      if (drinkRoll < 0.32) {
+        // Red / Neon Solo Party Cup with white rim
+        const cupColor = chance(0.7) ? '#dc2626' : rnd(['#2563eb', '#ec4899', '#16a34a']);
+        drinkGroup.add(this.part(this.cupGeo, 'matte', cupColor, { dynamic: true }));
+        const rim = this.part(this.cupRimGeo, 'matte', '#f8fafc', { dynamic: true });
+        rim.rotation.x = Math.PI / 2;
+        rim.position.y = 0.056;
+        drinkGroup.add(rim);
+      } else if (drinkRoll < 0.62) {
+        // Clear Iced Cocktail / Beer Pint with straw
+        const liqColor = rnd(['#fbbf24', '#38bdf8', '#f472b6', '#a3e635']);
+        drinkGroup.add(this.part(this.cupGeo, 'clear', liqColor, { dynamic: true }));
+        const straw = this.part(this.strawGeo, 'matte', '#f8fafc', { dynamic: true });
+        straw.position.set(0.012, 0.06, 0);
+        straw.rotation.z = -0.22;
+        drinkGroup.add(straw);
+      } else if (drinkRoll < 0.84) {
+        // Tall Green / Amber Bottle
+        const bottleCol = chance(0.55) ? '#15803d' : '#92400e';
+        drinkGroup.add(this.part(this.bottleBodyGeo, 'clear', bottleCol, { dynamic: true }));
+        const neckPart = this.part(this.bottleNeckGeo, 'clear', bottleCol, { dynamic: true });
+        neckPart.position.y = 0.095;
+        drinkGroup.add(neckPart);
+      } else {
+        // Metallic Soda / Energy Can
+        const canCol = rnd(['#e2e8f0', '#ef4444', '#06b6d4', '#facc15', '#18181b']);
+        drinkGroup.add(this.part(this.canGeo, 'gloss', canCol, { dynamic: true }));
+      }
+      drinkGroup.position.set(0, -0.27, 0.042);
+      left.forearm.add(drinkGroup);
+      cupMesh = drinkGroup;
     }
 
     // Smartphone + flashlight
@@ -748,20 +988,22 @@ export class CrowdSystem {
       distToStage,
       spawnProgress: index < 85 ? 1 : 0,
       excitement: 0.15,
-      reactionSpeed: 1.8 + Math.random() * 3.0,
+      reactionSpeed,
       clusterId,
       neighbors: [],
       baseHeight: height,
       rowNorm,
       phaseOffset: Math.random() * Math.PI * 2,
       flashDelay: Math.random() * 0.65,
-      energyBias: 0.7 + Math.random() * 0.65,
-      danceStyle: Math.floor(Math.random() * 4),
+      energyBias,
+      energyTier,
+      danceStyle: Math.floor(Math.random() * 6),
       baseGlowColor: new THREE.Color(accentHex),
       role,
-      halfTime: chance(0.22),
+      halfTime: energyTier === 'chill' ? chance(0.55) : chance(0.18),
       timingLag: (Math.random() - 0.5) * 0.5,
       cheerTimer: 0,
+      sipPhase: Math.random() * Math.PI * 2,
       rider: null,
       isRider: !!opts.rider,
     };
@@ -884,6 +1126,17 @@ export class CrowdSystem {
     const targetSoothing = this.lighterMode || frame.mood === 'soothing' ? 1 : 0;
     this.autoSoothingBlend += (targetSoothing - this.autoSoothingBlend) * Math.min(1, dt * 2.4);
 
+    // Musical intensity intelligence: quiet/light songs scale down motion across ALL crowd tiers
+    const rawIntensity = frame.active
+      ? Math.min(1, frame.energy * 0.64 + frame.bass * 0.34 + frame.beatImpulse * 0.16 + frame.dropPulse * 0.34)
+      : 0;
+    const softGenreScale =
+      frame.mood === 'soothing' || frame.genre === 'acoustic' || frame.genre === 'ambient' ? 0.5 : 1.0;
+    const targetIntensity = rawIntensity * softGenreScale;
+    this.smoothSongIntensity += (targetIntensity - this.smoothSongIntensity) * Math.min(1, dt * 3.5);
+    const songIntensity = this.smoothSongIntensity;
+    const isLightSong = frame.active && songIntensity < 0.34 && frame.mood !== 'drop' && frame.mood !== 'rock';
+
     const glowLevel = 0.45 + frame.energy * 1.4 + frame.beatImpulse * 1.1 + frame.dropPulse * 1.4;
     this.glowMat.color.setScalar(Math.min(1.8, 0.55 + glowLevel * 0.32));
     const armBlend = 1 - Math.exp(-dt * 15);
@@ -922,22 +1175,30 @@ export class CrowdSystem {
         bot.root.rotation.y = targetRotY;
       }
 
-      // Social contagion across nearby neighbors
+      // Social contagion across nearby neighbors scaled by song intensity & individual tier
       let neighborSum = 0;
       for (let n = 0; n < bot.neighbors.length; n++) {
         neighborSum += this.bots[bot.neighbors[n]].excitement;
       }
       const neighborAvg = bot.neighbors.length > 0 ? neighborSum / bot.neighbors.length : hypeNorm;
       const waveReached = this.dropWaveAge < 1.8 && bot.distToStage <= waveRadius;
+      const beatLift = frame.isBeat ? frame.beatImpulse * 0.12 * bot.energyBias : 0;
       const baseTargetExc = frame.active
-        ? Math.min(1, hypeNorm * bot.energyBias + (waveReached ? 0.38 : 0))
-        : 0.1;
-      const socialTarget = baseTargetExc * 0.65 + neighborAvg * 0.35;
+        ? Math.min(1, (hypeNorm * 0.55 + songIntensity * 0.55) * bot.energyBias + beatLift + (waveReached ? 0.36 : 0))
+        : 0.08;
+      const socialTarget = baseTargetExc * 0.68 + neighborAvg * 0.32;
       bot.excitement += (socialTarget - bot.excitement) * Math.min(1, dt * bot.reactionSpeed);
 
-      // Spontaneous "WOO!" fist-throws on strong beats
+      // Spontaneous "WOO!" fist-throws only when song has real beat energy (not light songs)
       bot.cheerTimer = Math.max(0, bot.cheerTimer - dt);
-      if (frame.isBeat && frame.active && bot.cheerTimer === 0 && Math.random() < 0.035 * bot.excitement) {
+      if (
+        frame.isBeat &&
+        frame.active &&
+        !isLightSong &&
+        bot.energyTier !== 'chill' &&
+        bot.cheerTimer === 0 &&
+        Math.random() < 0.04 * bot.excitement
+      ) {
         bot.cheerTimer = 0.7 + Math.random() * 0.6;
       }
       const cheering = bot.cheerTimer > 0;
@@ -947,16 +1208,17 @@ export class CrowdSystem {
       const p = frame.beatPhase - rowDelay + bot.phaseOffset * 0.14 + clusterShift + bot.timingLag;
       const halfP = frame.beatPhase * 0.5 + bot.phaseOffset * 0.25 + clusterShift;
 
-      const localEnergy = Math.min(1.3, frame.energy * bot.energyBias);
-      const vibeDrive = Math.min(1.25, bot.excitement * 1.05);
+      const localEnergy = Math.min(1.25, songIntensity * bot.energyBias);
+      const vibeDrive = Math.min(1.25, bot.excitement * (0.65 + songIntensity * 0.55));
 
       const isSoothing = !isWalking && this.autoSoothingBlend > bot.flashDelay + 0.18;
       const isDropMode =
         !isWalking &&
         !isSoothing &&
-        (waveReached || frame.mood === 'drop' || frame.dropPulse > 0.25 || bot.excitement > 0.8);
-      const isBuildup = !isWalking && !isSoothing && !isDropMode && frame.mood === 'buildup';
-      const isRock = !isWalking && !isSoothing && !isDropMode && !isBuildup && frame.mood === 'rock';
+        !isLightSong &&
+        (waveReached || frame.mood === 'drop' || frame.dropPulse > 0.28 || (bot.energyTier === 'hype' && bot.excitement > 0.82));
+      const isBuildup = !isWalking && !isSoothing && !isDropMode && !isLightSong && frame.mood === 'buildup';
+      const isRock = !isWalking && !isSoothing && !isDropMode && !isBuildup && !isLightSong && frame.mood === 'rock';
       const isChatting =
         bot.role === 'chatter' &&
         frame.active &&
@@ -964,14 +1226,14 @@ export class CrowdSystem {
         !isSoothing &&
         !isDropMode &&
         !isBuildup &&
-        bot.excitement < 0.72 &&
+        bot.excitement < 0.75 &&
         Math.sin(elapsed * 0.21 + bot.phaseOffset * 5) > -0.25;
       const isFilming =
         bot.role === 'filmer' &&
         frame.active &&
         !isWalking &&
         !isSoothing &&
-        (bot.excitement > 0.3 || isDropMode) &&
+        (bot.excitement > 0.28 || isDropMode) &&
         Math.sin(elapsed * 0.17 + bot.phaseOffset * 3) > -0.35;
       const hostingRider = !isAuditorium && !!bot.rider && !isWalking;
 
@@ -1029,70 +1291,103 @@ export class CrowdSystem {
         chestTwistY = chatYaw * 0.45;
         chestLeanX = 0.06;
       } else if (frame.active) {
-        if ((isDropMode || isRock) && !hostingRider) {
+        if (isLightSong) {
+          // Light song: gentle pocket sway, soft knee dip & subtle head nod — zero jumping
+          const lightSway = Math.sin(halfP * 0.75);
+          const amp = 0.35 + songIntensity * 0.9 * bot.energyBias;
+          kneeFlex = 0.08 + beatPulse * 0.09 * amp;
+          hipShiftX = lightSway * 0.032 * amp;
+          hipTiltZ = lightSway * 0.025 * amp;
+          chestRollZ = -lightSway * 0.035 * amp;
+          chestTwistY = lightSway * 0.05 * amp;
+          chestLeanX = 0.035 + beatPulse * 0.03 * amp;
+        } else if ((isDropMode || isRock) && !hostingRider) {
           const jumpWave = Math.sin(p);
-          const jumpPower = isDropMode
-            ? 0.18 + frame.dropPulse * 0.14 + Math.max(0, bot.excitement - 0.6) * 0.2
-            : 0.11 + localEnergy * 0.1;
-          if (jumpWave > 0.15) {
+          // Only hype & high-excitement groovers actually leave the ground; chill crew bounces in place
+          const canJump =
+            bot.energyTier === 'hype' ||
+            (bot.energyTier === 'groove' && bot.excitement > 0.74 && bot.danceStyle % 2 === 0);
+          const jumpPower = canJump
+            ? isDropMode
+              ? (bot.energyTier === 'hype' ? 0.22 : 0.12) + frame.dropPulse * 0.14
+              : 0.1 + localEnergy * 0.08
+            : 0;
+          if (jumpPower > 0 && jumpWave > 0.15) {
             jumpAir = (jumpWave - 0.15) * jumpPower;
             kneeFlex = 0.16;
           } else {
             jumpAir = 0;
-            kneeFlex = 0.28 + Math.abs(Math.min(0, jumpWave)) * 0.55;
+            const bounceDepth = bot.energyTier === 'chill' ? 0.22 : 0.52;
+            kneeFlex = 0.2 + Math.abs(Math.min(0, jumpWave)) * bounceDepth * bot.energyBias;
           }
-          hipShiftX = Math.sin(halfP) * 0.06;
-          hipTwistY = Math.sin(halfP) * 0.18;
+          const bodyMul = bot.energyTier === 'chill' ? 0.45 : bot.energyTier === 'groove' ? 0.85 : 1.1;
+          hipShiftX = Math.sin(halfP) * 0.06 * bodyMul;
+          hipTwistY = Math.sin(halfP) * 0.18 * bodyMul;
           chestTwistY = -hipTwistY * 0.8;
-          chestLeanX = isRock ? 0.18 + beatPulse * 0.18 : 0.08 + beatPulse * 0.12;
-          chestRollZ = Math.sin(halfP) * 0.08;
+          chestLeanX = (isRock ? 0.18 + beatPulse * 0.18 : 0.08 + beatPulse * 0.12) * bodyMul;
+          chestRollZ = Math.sin(halfP) * 0.08 * bodyMul;
         } else if (hostingRider) {
           kneeFlex = 0.16 + beatPulse * 0.12;
           hipShiftX = Math.sin(halfP) * 0.03;
           chestLeanX = 0.05;
         } else if (isBuildup) {
           const bInt = frame.buildupIntensity;
-          kneeFlex = 0.24 + (0.5 + 0.5 * Math.cos(p * 4)) * (0.22 + bInt * 0.22);
-          hipShiftX = Math.sin(p) * 0.04;
-          chestLeanX = 0.12 + bInt * 0.1;
-          chestTwistY = Math.sin(p * 2) * 0.12;
+          const bScale = bot.energyTier === 'chill' ? 0.4 : bot.energyTier === 'hype' ? 1.15 : 0.85;
+          kneeFlex = 0.18 + (0.5 + 0.5 * Math.cos(p * 4)) * (0.18 + bInt * 0.2) * bScale;
+          hipShiftX = Math.sin(p) * 0.04 * bScale;
+          chestLeanX = 0.08 + bInt * 0.1 * bScale;
+          chestTwistY = Math.sin(p * 2) * 0.1 * bScale;
         } else {
           const style = bot.danceStyle;
-          const grooveDepth = 0.25 + vibeDrive * 0.35;
-          kneeFlex = 0.16 + beatPulse * grooveDepth;
+          const tierScale =
+            bot.energyTier === 'chill' ? 0.42 : bot.energyTier === 'observer' ? 0.55 : bot.energyTier === 'groove' ? 0.92 : 1.18;
+          const grooveDepth = (0.16 + vibeDrive * 0.34) * tierScale;
+          kneeFlex = 0.12 + beatPulse * grooveDepth;
 
           if (style === 0) {
             const step = Math.sin(halfP);
-            hipShiftX = step * (0.06 + vibeDrive * 0.06);
-            hipTiltZ = step * 0.08;
-            hipTwistY = step * 0.16;
-            chestTwistY = -step * 0.22;
-            chestRollZ = -step * 0.1;
-            chestLeanX = 0.06 + beatPulse * 0.1;
+            hipShiftX = step * (0.05 + vibeDrive * 0.055) * tierScale;
+            hipTiltZ = step * 0.07 * tierScale;
+            hipTwistY = step * 0.15 * tierScale;
+            chestTwistY = -step * 0.2 * tierScale;
+            chestRollZ = -step * 0.09 * tierScale;
+            chestLeanX = 0.05 + beatPulse * 0.09 * tierScale;
           } else if (style === 1) {
             const tw = Math.sin(halfP);
-            hipShiftX = tw * 0.04;
-            hipTwistY = tw * 0.24;
-            chestTwistY = -tw * 0.28;
-            chestLeanX = 0.05 + beatPulse * 0.14;
-            chestRollZ = Math.cos(halfP) * 0.07;
+            hipShiftX = tw * 0.04 * tierScale;
+            hipTwistY = tw * 0.22 * tierScale;
+            chestTwistY = -tw * 0.25 * tierScale;
+            chestLeanX = 0.05 + beatPulse * 0.12 * tierScale;
+            chestRollZ = Math.cos(halfP) * 0.06 * tierScale;
           } else if (style === 2) {
             const shuf = Math.sin(halfP);
-            hipShiftX = shuf * 0.07;
-            hipTwistY = shuf * 0.2;
-            chestTwistY = -shuf * 0.18;
-            chestLeanX = 0.09 + beatPulse * 0.09;
-          } else {
+            hipShiftX = shuf * 0.065 * tierScale;
+            hipTwistY = shuf * 0.18 * tierScale;
+            chestTwistY = -shuf * 0.16 * tierScale;
+            chestLeanX = 0.08 + beatPulse * 0.08 * tierScale;
+          } else if (style === 3) {
             const roll = Math.sin(halfP);
-            hipShiftX = roll * 0.05;
-            hipTiltZ = -roll * 0.06;
-            chestRollZ = roll * 0.14;
-            chestTwistY = roll * 0.16;
-            chestLeanX = 0.05 + Math.cos(p * 2) * 0.08;
+            hipShiftX = roll * 0.045 * tierScale;
+            hipTiltZ = -roll * 0.055 * tierScale;
+            chestRollZ = roll * 0.13 * tierScale;
+            chestTwistY = roll * 0.14 * tierScale;
+            chestLeanX = 0.05 + Math.cos(p * 2) * 0.07 * tierScale;
+          } else if (style === 4) {
+            // Laid-back pocket sway
+            const cool = Math.sin(halfP * 0.8);
+            hipShiftX = cool * 0.035 * tierScale;
+            chestRollZ = -cool * 0.05 * tierScale;
+            chestTwistY = cool * 0.09 * tierScale;
+            chestLeanX = 0.03 + beatPulse * 0.05 * tierScale;
+          } else {
+            // Snare-clap / upbeat bounce
+            hipShiftX = Math.sin(halfP) * 0.04 * tierScale;
+            chestLeanX = 0.06 + beatPulse * 0.1 * tierScale;
+            chestTwistY = Math.sin(p) * 0.1 * tierScale;
           }
         }
         if (cheering && !hostingRider) {
-          jumpAir = Math.max(jumpAir, Math.sin(Math.min(1, (1.3 - bot.cheerTimer) * 2.2) * Math.PI) * 0.12);
+          jumpAir = Math.max(jumpAir, Math.sin(Math.min(1, (1.3 - bot.cheerTimer) * 2.2) * Math.PI) * 0.11);
         }
       } else {
         // Idle: breathing + weight shift + glancing around
@@ -1106,7 +1401,8 @@ export class CrowdSystem {
       if (!isWalking) {
         const thighFwd = kneeFlex * 0.56;
         const hipDrop = HIP_HEIGHT * (1 - Math.cos(thighFwd));
-        const shuffling = frame.active && !isSoothing && !isChatting && !hostingRider && bot.danceStyle === 2;
+        const shuffling =
+          frame.active && !isLightSong && !isSoothing && !isChatting && !hostingRider && bot.danceStyle === 2;
         const altLiftL = shuffling ? Math.max(0, Math.sin(halfP)) * 0.28 : 0;
         const altLiftR = shuffling ? Math.max(0, -Math.sin(halfP)) * 0.28 : 0;
 
@@ -1133,9 +1429,11 @@ export class CrowdSystem {
               ? Math.sin(elapsed * 1.35 + bot.phaseOffset) * 0.07
               : isRock
                 ? Math.sin(p * 2) * (0.34 + localEnergy * 0.25)
-                : frame.active
-                  ? beatPulse * (0.14 + localEnergy * 0.18) - 0.04
-                  : Math.sin(elapsed * 1.2 + bot.phaseOffset) * 0.03;
+                : isLightSong
+                  ? beatPulse * (0.05 + localEnergy * 0.06) - 0.015
+                  : frame.active
+                    ? beatPulse * (0.14 + localEnergy * 0.18) - 0.04
+                    : Math.sin(elapsed * 1.2 + bot.phaseOffset) * 0.03;
         bot.head.rotation.y = isChatting
           ? chatYaw * 0.55
           : -chestTwistY * 0.45 + Math.sin(halfP * 0.5) * 0.1 + gaze;
@@ -1232,41 +1530,81 @@ export class CrowdSystem {
           rElbX = -0.95;
         }
       } else if (frame.active) {
-        if (isDropMode) {
-          const pump = Math.sin(p * 2) * (0.38 + frame.dropPulse * 0.28);
-          lShX = -2.35 + pump;
-          rShX = -2.35 + (bot.danceStyle % 2 === 1 ? -pump : pump);
-          lShZ = 0.24 + Math.sin(halfP) * 0.16;
-          rShZ = -0.24 - Math.sin(halfP) * 0.16;
-          lElbX = -0.45;
-          rElbX = -0.45;
+        if (isLightSong) {
+          // Light song: arms stay relaxed/low with gentle beat sway (no wild rave arms)
+          const sway = Math.sin(halfP) * 0.1;
+          lShX = -0.2 + sway * 0.6;
+          rShX = -0.22 - sway * 0.6;
+          lShZ = 0.14;
+          rShZ = -0.14;
+          lElbX = bot.cupMesh ? -1.35 + beatPulse * 0.06 : -0.62 + beatPulse * 0.1;
+          rElbX = -0.62 + beatPulse * 0.1;
+        } else if (isDropMode) {
+          if (bot.energyTier === 'hype') {
+            const pump = Math.sin(p * 2) * (0.38 + frame.dropPulse * 0.28);
+            lShX = -2.35 + pump;
+            rShX = -2.35 + (bot.danceStyle % 2 === 1 ? -pump : pump);
+            lShZ = 0.24 + Math.sin(halfP) * 0.16;
+            rShZ = -0.24 - Math.sin(halfP) * 0.16;
+            lElbX = -0.45;
+            rElbX = -0.45;
+          } else if (bot.energyTier === 'groove') {
+            const pump = Math.sin(p * 2) * 0.3;
+            lShX = bot.cupMesh ? -0.95 + Math.sin(halfP) * 0.18 : -1.85 + pump;
+            rShX = -2.15 - pump;
+            lShZ = 0.2;
+            rShZ = -0.2;
+            lElbX = bot.cupMesh ? -1.2 : -0.65;
+            rElbX = -0.5;
+          } else {
+            // Chill / observer crew cheers with a raised drink toast or steady clap/sway
+            lShX = bot.cupMesh ? -0.82 : -0.55;
+            rShX = -1.45 + Math.sin(p) * 0.2;
+            lElbX = -1.25;
+            rElbX = -0.75;
+          }
         } else if (vibeDrive > 0.48) {
-          const armPump = Math.sin(p * 2) * 0.36;
-          if (bot.danceStyle === 0 || bot.danceStyle === 2) {
+          const armPump = Math.sin(p * 2) * (bot.energyTier === 'hype' ? 0.36 : 0.22);
+          if (bot.energyTier === 'chill') {
+            // Chill tier keeps it cool even in medium grooves
+            lShX = -0.3 + Math.sin(halfP) * 0.08;
+            rShX = -0.32 - Math.sin(halfP) * 0.12;
+            lElbX = bot.cupMesh ? -1.42 : -0.85;
+            rElbX = -0.95 + beatPulse * 0.15;
+          } else if (bot.danceStyle === 5 && (frame.beatCount === 2 || frame.beatCount === 4)) {
+            // Clap on the 2 and 4 snare beat
+            const clapClose = Math.max(0, Math.sin(frame.beatPhase * 2)) * 0.22;
+            lShX = -0.78;
+            rShX = -0.78;
+            lShZ = -0.14 + clapClose;
+            rShZ = 0.14 - clapClose;
+            lElbX = -1.25;
+            rElbX = -1.25;
+          } else if ((bot.danceStyle === 0 || bot.danceStyle === 2) && bot.energyTier === 'hype') {
             lShX = -0.65 + Math.sin(halfP) * 0.28;
             lElbX = -1.35 + beatPulse * 0.25;
             rShX = -1.85 + armPump;
             rShZ = -0.22 + Math.cos(halfP) * 0.22;
             rElbX = -0.55;
           } else {
-            lShX = -0.95 + Math.sin(p) * 0.32;
-            rShX = -0.95 - Math.sin(p) * 0.32;
-            lShZ = 0.22;
-            rShZ = -0.22;
-            lElbX = -1.45 + beatPulse * 0.35;
-            rElbX = -1.45 + (1 - beatPulse) * 0.35;
+            lShX = -0.65 + Math.sin(p) * 0.24;
+            rShX = -0.75 - Math.sin(p) * 0.26;
+            lShZ = 0.2;
+            rShZ = -0.2;
+            lElbX = -1.35 + beatPulse * 0.28;
+            rElbX = -1.35 + (1 - beatPulse) * 0.28;
           }
         } else {
-          const swayArm = Math.sin(halfP) * 0.28;
-          lShX = -0.45 + swayArm;
-          rShX = -0.45 - swayArm;
-          lShZ = 0.18 + Math.cos(halfP) * 0.08;
-          rShZ = -0.18 + Math.cos(halfP) * 0.08;
-          lElbX = -1.25 + beatPulse * 0.32;
-          rElbX = -1.25 + beatPulse * 0.32;
+          const swayArm = Math.sin(halfP) * 0.2;
+          lShX = -0.35 + swayArm;
+          rShX = -0.35 - swayArm;
+          lShZ = 0.16 + Math.cos(halfP) * 0.06;
+          rShZ = -0.16 + Math.cos(halfP) * 0.06;
+          lElbX = bot.cupMesh ? -1.38 + beatPulse * 0.12 : -1.05 + beatPulse * 0.22;
+          rElbX = -1.05 + beatPulse * 0.22;
         }
         if (cheering && !isDropMode) {
-          rShX = -2.75;
+          rShX = -2.65;
           rShZ = -0.12;
           rElbX = -0.25;
         }
@@ -1284,8 +1622,20 @@ export class CrowdSystem {
         rShZ = -0.05 + Math.sin(elapsed * 1.1 + bot.phaseOffset) * 0.12;
         rElbX = -0.12;
       }
-      // Drink-holders keep the cup roughly upright unless arms go overhead
+      // Drink-holders keep drink level and take natural occasional sips during chill / light moments
       if (bot.cupMesh) {
+        const sipGate = !isWalking && !isDropMode && !isBuildup && !hostingRider && !isAuditorium
+          ? Math.max(0, Math.sin(elapsed * 0.42 + bot.sipPhase) - 0.86) / 0.14
+          : 0;
+        if (sipGate > 0) {
+          lShX = lShX + (-0.65 - lShX) * sipGate;
+          lShZ = lShZ + (-0.18 - lShZ) * sipGate;
+          lElbX = lElbX + (-1.95 - lElbX) * sipGate;
+        } else if (!isDropMode && !isSoothing && !hostingRider && !isAuditorium && lShX < -0.95) {
+          // Avoid flinging a held drink upside down during moderate dancing
+          lShX = -0.65;
+          lElbX = -1.38;
+        }
         bot.cupMesh.rotation.x = -(bot.leftArm.rotation.x + bot.leftForearm.rotation.x + chestLeanX);
       }
       if (bot.totem) {

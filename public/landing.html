@@ -1221,6 +1221,49 @@
         }
       }
 
+
+      /* LIVE AUDIENCE */
+      .live-section { position: relative; }
+      .live-grid { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 34px; align-items: center; }
+      .live-copy h2 { margin: 0 0 14px; font-size: clamp(28px, 4vw, 46px); line-height: 1.08; font-weight: 900; }
+      .live-copy h2 .shine { background: linear-gradient(95deg, #ff4d6d, var(--pink), var(--gold)); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 6s linear infinite; }
+      .live-copy > p { color: var(--muted); font-size: 16px; margin: 0 0 22px; }
+      .live-kicker { display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px; border-radius: 999px; background: rgba(255, 34, 68, 0.14); border: 1px solid rgba(255, 34, 68, 0.5); color: #ffb3c1; font-size: 11.5px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 16px; }
+      .live-kicker::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #ff2244; box-shadow: 0 0 10px #ff2244; animation: blink 1s steps(2) infinite; }
+      .live-steps { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 12px; }
+      .live-steps li { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.09); }
+      .live-steps b { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--chrome-gold); color: #1f1503; font-weight: 900; font-size: 14px; }
+      .live-steps strong { display: block; font-size: 15px; }
+      .live-steps span { font-size: 13.5px; color: var(--muted); }
+
+      .room { position: relative; border-radius: 24px; padding: 16px; background: linear-gradient(155deg, rgba(40, 20, 34, 0.92), rgba(12, 11, 16, 0.96)); border: 1px solid rgba(255, 43, 214, 0.35); box-shadow: 0 30px 90px rgba(0,0,0,.7), 0 0 60px rgba(255, 34, 68, 0.15); overflow: hidden; }
+      .room-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+      .room-code { font-family: 'Bungee', sans-serif; font-size: 14px; color: var(--gold-hi); letter-spacing: .05em; }
+      .viewers { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 34, 68, 0.9); color: #fff; font-weight: 900; font-size: 13px; font-variant-numeric: tabular-nums; box-shadow: 0 0 22px rgba(255, 34, 68, .55); }
+      .viewers::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: blink 1s steps(2) infinite; }
+      .viewers.bump { animation: bump .4s ease; }
+      @keyframes bump { 50% { transform: scale(1.15); } }
+      .room-body { display: grid; grid-template-columns: 1fr 0.9fr; gap: 12px; }
+      .avatars { position: relative; border-radius: 16px; background: radial-gradient(ellipse at 50% 0%, rgba(245,196,81,.18), transparent 60%), rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.08); min-height: 280px; padding: 14px; display: flex; flex-wrap: wrap; align-content: flex-end; gap: 8px; overflow: hidden; }
+      .avatars::before { content: 'STAGE'; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); font-size: 10px; letter-spacing: .3em; color: var(--gold); opacity: .7; }
+      .fan { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 14px; color: #1a1020; border: 2px solid rgba(255,255,255,.7); animation: fanIn .6s cubic-bezier(.3,1.6,.5,1) both, bob 1.2s ease-in-out infinite alternate; position: relative; }
+      .fan.talking { box-shadow: 0 0 0 3px var(--emerald), 0 0 16px var(--emerald); }
+      @keyframes fanIn { from { transform: translateY(40px) scale(0); opacity: 0; } }
+      @keyframes bob { to { translate: 0 -5px; } }
+      .float-react { position: absolute; bottom: 20px; font-size: 24px; pointer-events: none; animation: floatUp 2.4s ease-out forwards; }
+      @keyframes floatUp { to { transform: translateY(-230px) scale(1.4); opacity: 0; } }
+      .chat { border-radius: 16px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.08); padding: 10px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; height: 280px; overflow: hidden; }
+      .msg { font-size: 12.5px; padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,.05); animation: msgIn .4s ease both; line-height: 1.35; }
+      .msg b { margin-right: 4px; }
+      .msg.join { background: rgba(52, 211, 153, .1); color: #a7f3d0; font-weight: 600; }
+      @keyframes msgIn { from { opacity: 0; transform: translateY(12px); } }
+      .toast { position: absolute; top: 60px; right: 16px; padding: 8px 14px; border-radius: 999px; background: rgba(14,13,18,.92); border: 1px solid rgba(52,211,153,.5); color: #d1fae5; font-size: 12.5px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,.5); animation: toast 2.6s ease forwards; z-index: 3; }
+      @keyframes toast { 0% { opacity: 0; transform: translateX(30px); } 12%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
+      .room-foot { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+      .room-foot span { padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+      @media (max-width: 960px) { .live-grid { grid-template-columns: 1fr; } }
+      @media (max-width: 520px) { .room-body { grid-template-columns: 1fr; } .chat { height: 180px; } .avatars { min-height: 200px; } }
+
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { animation: none !important; transition: none !important; }
         .reveal, .hero-in > *, .hero-stage-card, .mode-panel .anim-in > *, .mode-panel .anim-in li, .mode-panel .spec-pill { opacity: 1 !important; transform: none !important; }
@@ -1243,6 +1286,7 @@
 
         <div class="nav-links">
           <a href="#demo">Watch Demo</a>
+          <a href="#live">Live Audience</a>
           <a href="#performers">Performers</a>
           <a href="#features">Features</a>
           <a href="#venues">7 Venues</a>
@@ -1264,7 +1308,7 @@
           <div class="hero-in">
             <div class="eyebrow">
               <span class="pulse-dot"></span>
-              <span>Free in Your Browser · Zero Downloads</span>
+              <span>Real Fans Watch You Live · Free in Browser</span>
             </div>
 
             <h1>
@@ -1276,6 +1320,7 @@
               FrontRow transforms your browser into an interactive 3D concert stage—with an
               AI-reactive crowd, playable Dual-Deck DJ mixer, Rekordbox &amp; MIDI sync, webcam
               motion tracking, and live multiplayer fan rooms.
+              <strong style="color:var(--gold-hi)">Share a link and real people join your crowd—they hear you live, cheer, chat and react in real time.</strong>
             </p>
 
             <div class="hero-ctas">
@@ -1374,6 +1419,42 @@
                 <button type="button" class="btn btn-glass" id="demo-venue-btn">✦ Switch Venue</button>
               </div>
               <a href="/?demo=1" class="btn btn-gold">Play Live in 3D Stage →</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- LIVE AUDIENCE -->
+      <section id="live" class="live-section">
+        <div class="wrap live-grid">
+          <div class="live-copy">
+            <span class="live-kicker">Real People · Real Time</span>
+            <h2>Not Just Bots.<br /><span class="shine">Real Fans Watch You Live.</span></h2>
+            <p>
+              Open a Live Room and anyone with your link joins your crowd from their own phone or
+              laptop. They <strong style="color:var(--text)">hear your set live</strong>, see you on stage,
+              cheer, chat and react, and you see every one of them light up the front row.
+            </p>
+            <ol class="live-steps">
+              <li><b>1</b><div><strong>Go live in one click</strong><span>Name your show, pick a genre, hit <em>Create Room &amp; Go Live</em>.</span></div></li>
+              <li><b>2</b><div><strong>Share your room link</strong><span>Friends, fans or your whole group chat. No app or account needed to watch.</span></div></li>
+              <li><b>3</b><div><strong>Feel a real crowd</strong><span>Live WebRTC audio, chat, 😂 👏 🔥 reactions and custom 3D banners above their avatars.</span></div></li>
+            </ol>
+            <a href="/" class="btn btn-gold">Go Live for Real People →</a>
+          </div>
+
+          <div class="room" id="room" aria-label="Example live room with fans joining">
+            <div class="room-top">
+              <span class="room-code">FRONTROW-7K2Q</span>
+              <span class="viewers" id="viewers">12 watching live</span>
+            </div>
+            <div class="room-body">
+              <div class="avatars" id="avatars"></div>
+              <div class="chat" id="chat"></div>
+            </div>
+            <div class="room-foot">
+              <span>🎧 Fans hear you live</span><span>💬 Live chat</span><span>🚩 3D crowd banners</span>
             </div>
           </div>
         </div>
@@ -1854,7 +1935,7 @@
 
         // Scroll reveal with stagger
         const groups = [
-          '.section-head', '.mode-tabs', '.mode-panel', '.feature-card', '.venue-card',
+          '.live-copy', '.room', '.section-head', '.mode-tabs', '.mode-panel', '.feature-card', '.venue-card',
           '.compare-card', '.offering-box', '.faq-item', '.final-cta',
         ];
         const io = new IntersectionObserver(
@@ -1993,6 +2074,56 @@
           }
         };
         requestAnimationFrame(frame);
+
+
+        // Live room simulation
+        (() => {
+          const av = document.getElementById('avatars'), chat = document.getElementById('chat');
+          const room = document.getElementById('room'), vEl = document.getElementById('viewers');
+          const names = ['Maya','Leo','Priya','Jay','Sofia','Kenji','Ava','Omar','Zoe','Ravi','Nina','Theo','Lena','Arjun','Chloe','Diego','Isha','Marco','Yuki','Sam'];
+          const cols = ['#f5c451','#ff8be6','#7ff7ff','#a7f3d0','#fca5a5','#c4b5fd','#fdba74'];
+          const lines = ['THIS DROP 🔥🔥','turn it up!!','first time here, vibes are insane','play it again 🙌','the crowd is going crazy lol','🥳🥳🥳','from Berlin 👋','that transition was clean','goosebumps','encore!! 👏'];
+          const reacts = ['🔥','👏','😂','🥳','❤️','🙌'];
+          let viewers = 12, i = 0, room0 = true;
+          const push = (html, cls) => {
+            const m = document.createElement('div'); m.className = 'msg ' + (cls || ''); m.innerHTML = html;
+            chat.appendChild(m); while (chat.children.length > 9) chat.firstChild.remove();
+          };
+          const addFan = (n, c) => {
+            const f = document.createElement('div'); f.className = 'fan'; f.textContent = n[0]; f.title = n;
+            f.style.background = c; f.style.animationDelay = '0s,' + (Math.random()).toFixed(2) + 's';
+            av.appendChild(f); while (av.children.length > 21) av.firstChild.remove();
+          };
+          for (let k = 0; k < 8; k++) addFan(names[k + 10], cols[k % cols.length]);
+          const join = () => {
+            const n = names[i++ % names.length], c = cols[i % cols.length];
+            addFan(n, c); viewers += 1 + ((Math.random() * 3) | 0);
+            vEl.textContent = viewers + ' watching live'; vEl.classList.remove('bump'); void vEl.offsetWidth; vEl.classList.add('bump');
+            push(`👋 <b>${n}</b> joined the front row`, 'join');
+            const t = document.createElement('div'); t.className = 'toast'; t.textContent = `${n} is watching you live`;
+            room.appendChild(t); setTimeout(() => t.remove(), 2700);
+          };
+          const say = () => {
+            const n = names[(Math.random() * names.length) | 0], c = cols[(Math.random() * cols.length) | 0];
+            push(`<b style="color:${c}">${n}</b>${lines[(Math.random() * lines.length) | 0]}`);
+            const fans = av.children; const f = fans[(Math.random() * fans.length) | 0];
+            if (f) { f.classList.add('talking'); setTimeout(() => f.classList.remove('talking'), 1200); }
+          };
+          const react = () => {
+            const e = document.createElement('span'); e.className = 'float-react';
+            e.textContent = reacts[(Math.random() * reacts.length) | 0];
+            e.style.left = 10 + Math.random() * 75 + '%'; av.appendChild(e); setTimeout(() => e.remove(), 2400);
+          };
+          push('🎤 <b>You</b> went live · room link shared', 'join');
+          let visibleRoom = false;
+          new IntersectionObserver(([e]) => (visibleRoom = e.isIntersecting)).observe(room);
+          let tk = 0;
+          setInterval(() => {
+            if (!visibleRoom || document.hidden) return;
+            tk++; react(); if (Math.random() < 0.5) react();
+            if (tk % 3 === 0) join(); else if (tk % 3 === 1) say();
+          }, 900);
+        })();
 
         // Confetti burst on final CTA when it scrolls into view / hover
         const cc = document.getElementById('confetti');

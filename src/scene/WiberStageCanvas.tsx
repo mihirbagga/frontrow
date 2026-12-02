@@ -41,6 +41,8 @@ interface WiberStageCanvasProps {
   roomState?: RoomState;
   roomEmote?: { senderId: string; emote: RoomEmoteType; seq: number } | null;
   roomCheer?: { senderId: string; action?: FanReactionType; seq: number } | null;
+  reelsMode?: boolean;
+  onCanvasReady?: (canvas: HTMLCanvasElement | null) => void;
   onFrame: (
     frame: AudioFrame,
     pose: PerformerPose,
@@ -85,6 +87,8 @@ export const WiberStageCanvas = memo(function WiberStageCanvas({
   roomState,
   roomEmote,
   roomCheer,
+  reelsMode = false,
+  onCanvasReady,
   onFrame,
 }: WiberStageCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -99,6 +103,8 @@ export const WiberStageCanvas = memo(function WiberStageCanvas({
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const onFrameRef = useRef(onFrame);
   onFrameRef.current = onFrame;
+  const onCanvasReadyRef = useRef(onCanvasReady);
+  onCanvasReadyRef.current = onCanvasReady;
 
   const pointerRef = useRef({ x: 0, y: 0 });
 
@@ -119,6 +125,7 @@ export const WiberStageCanvas = memo(function WiberStageCanvas({
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       stencil: false,
+      preserveDrawingBuffer: true,
       powerPreference: 'high-performance',
     });
     // Adaptive resolution: cap at 1.35x for fast fill-rate on HiDPI screens, step down if FPS drops
@@ -129,6 +136,7 @@ export const WiberStageCanvas = memo(function WiberStageCanvas({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     container.appendChild(renderer.domElement);
+    onCanvasReadyRef.current?.(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -238,11 +246,16 @@ export const WiberStageCanvas = memo(function WiberStageCanvas({
 
     const handleResize = () => {
       if (!container) return;
-      camera.aspect = container.clientWidth / Math.max(1, container.clientHeight);
+      const w = Math.max(1, container.clientWidth);
+      const h = Math.max(1, container.clientHeight);
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setSize(w, h);
     };
     window.addEventListener('resize', handleResize);
+    const resizeObs =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => handleResize()) : null;
+    resizeObs?.observe(container);
 
     const clock = new THREE.Clock();
     let rafId = 0;
@@ -343,7 +356,8 @@ export const WiberStageCanvas = memo(function WiberStageCanvas({
         controls.update();
       }
 
-      const desiredFov = preset === 'performer' ? 68 : 62;
+      const portraitBoost = camera.aspect < 0.85 ? 14 : 0;
+      const desiredFov = (preset === 'performer' ? 68 : 62) + portraitBoost;
       if (Math.abs(camera.fov - desiredFov) > 0.05) {
         camera.fov += (desiredFov - camera.fov) * (1 - Math.exp(-7 * dt));
         camera.updateProjectionMatrix();
@@ -397,12 +411,14 @@ export const WiberStageCanvas = memo(function WiberStageCanvas({
       cancelAnimationFrame(rafId);
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('resize', handleResize);
+      resizeObs?.disconnect();
       renderer.domElement.removeEventListener('pointerdown', handleCanvasPointerDown);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerUp);
       controls.dispose();
       renderer.dispose();
+      onCanvasReadyRef.current?.(null);
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
@@ -497,5 +513,11 @@ export const WiberStageCanvas = memo(function WiberStageCanvas({
     }
   }, [cameraPreset, lightTheme]);
 
-  return <div ref={containerRef} className="wiber-canvas-root" />;
+  return (
+    <div
+      ref={containerRef}
+      className={reelsMode ? 'wiber-canvas-root is-reels' : 'wiber-canvas-root'}
+      data-ratio={reelsMode ? 'REEL' : undefined}
+    />
+  );
 });

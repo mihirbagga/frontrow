@@ -142,6 +142,9 @@ export function App() {
   const [prompterSpeed, setPrompterSpeed] = useState(14);
 
   const [recording, setRecording] = useState(false);
+  const [reelsMode, setReelsMode] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches,
+  );
   const [gigReport, setGigReport] = useState<GigReport | null>(null);
 
   const [sourceMode, setSourceMode] = useState<AudioSourceMode>('groove');
@@ -877,6 +880,24 @@ export function App() {
     }
   };
 
+  const stageCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const handleCanvasReady = useCallback((canvas: HTMLCanvasElement | null) => {
+    stageCanvasRef.current = canvas;
+  }, []);
+
+  const handleToggleReels = useCallback(() => {
+    setReelsMode((prev) => {
+      const next = !prev;
+      pushReaction(
+        next
+          ? 'Reel View ON — hit Record to capture a vertical Reel!'
+          : 'Full Widescreen Stage View restored.',
+        'chill',
+      );
+      return next;
+    });
+  }, [pushReaction]);
+
   const handleToggleRecord = async () => {
     if (recording) {
       try {
@@ -890,10 +911,20 @@ export function App() {
     }
 
     const stream = await audioEngine.getRecordingStream();
-    if (!stream) return;
-    recorder.start(stream);
+    const canvas =
+      stageCanvasRef.current ??
+      (document.querySelector('.wiber-canvas-root canvas') as HTMLCanvasElement | null);
+    if (!stream && !canvas) return;
+    recorder.start(stream, canvas, { isReels: reelsMode });
     setRecording(true);
-    pushReaction('Recording live gig & crowd hype timeline...', 'hype');
+    pushReaction(
+      canvas
+        ? reelsMode
+          ? 'Recording Vertical Reel (stage, crowd & live audio)...'
+          : 'Recording 3D stage, crowd & live audio (any camera view)...'
+        : 'Recording live gig & crowd hype timeline...',
+      'hype',
+    );
   };
 
   const triggerStandupLaugh = useCallback(
@@ -1246,6 +1277,8 @@ export function App() {
             roomState={roomState}
             roomEmote={roomEmote}
             roomCheer={roomCheer}
+            reelsMode={reelsMode}
+            onCanvasReady={handleCanvasReady}
             onFrame={handleFrame}
           />
         </Suspense>
@@ -1258,6 +1291,8 @@ export function App() {
         venue={venue}
         cameraPreset={cameraPreset}
         onSelectCamera={setCameraPreset}
+        reelsMode={reelsMode}
+        onToggleReels={handleToggleReels}
         frame={frame}
         recording={recording}
         zenMode={zenMode}
@@ -1966,6 +2001,8 @@ export function App() {
           onOpenRoomModal={() => setRoomModalOpen(true)}
           recording={recording}
           onToggleRecord={() => void handleToggleRecord()}
+          reelsMode={reelsMode}
+          onToggleReels={handleToggleReels}
           frame={frame}
         />
       )}

@@ -6,6 +6,7 @@ import {
   Flame,
   LogOut,
   SlidersHorizontal,
+  Smartphone,
 } from 'lucide-react';
 import {
   STAGE_SETUPS,
@@ -23,6 +24,8 @@ interface TopBarProps {
   venue: VenueId;
   cameraPreset: CameraPresetId;
   onSelectCamera: (cam: CameraPresetId) => void;
+  reelsMode?: boolean;
+  onToggleReels?: () => void;
   frame: AudioFrame;
   recording: boolean;
   zenMode: boolean;
@@ -58,6 +61,8 @@ export const TopBar = memo(function TopBar({
   venue,
   cameraPreset,
   onSelectCamera,
+  reelsMode = false,
+  onToggleReels,
   frame,
   recording,
   zenMode,
@@ -209,6 +214,17 @@ export const TopBar = memo(function TopBar({
               {cam.label}
             </button>
           ))}
+          {onToggleReels && (
+            <button
+              type="button"
+              className={`pill-btn small ${reelsMode ? 'is-active' : ''}`}
+              onClick={onToggleReels}
+              title="Switch to vertical Reel framing for recording"
+            >
+              <Smartphone size={12} />
+              <span>Reel</span>
+            </button>
+          )}
         </div>
 
         {uiTheme && onChangeUiTheme && <ThemePicker value={uiTheme} onChange={onChangeUiTheme} />}

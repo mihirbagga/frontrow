@@ -17,6 +17,7 @@ import {
   Radio,
   Settings,
   Sliders,
+  Smartphone,
   Smile,
   Sparkles,
   Square,
@@ -102,6 +103,8 @@ interface ControlDockProps {
   onOpenRoomModal: () => void;
   recording: boolean;
   onToggleRecord: () => void;
+  reelsMode?: boolean;
+  onToggleReels?: () => void;
   frame: AudioFrame;
 }
 
@@ -181,6 +184,8 @@ export const ControlDock = memo(function ControlDock({
   onOpenRoomModal,
   recording,
   onToggleRecord,
+  reelsMode = false,
+  onToggleReels,
   frame,
 }: ControlDockProps) {
   return (
@@ -448,8 +453,20 @@ export const ControlDock = memo(function ControlDock({
                   onClick={onToggleRecord}
                 >
                   {recording ? <Square size={12} /> : <Circle size={12} />}
-                  <span>{recording ? 'Stop Recording' : 'Record Set'}</span>
+                  <span>{recording ? 'Stop Recording' : reelsMode ? 'Record Reel' : 'Record Set'}</span>
                 </button>
+
+                {onToggleReels && (
+                  <button
+                    type="button"
+                    className={`ghost-mini-btn ${reelsMode ? 'is-active' : ''}`}
+                    onClick={onToggleReels}
+                    title="Frame stage in vertical Reel view"
+                  >
+                    <Smartphone size={13} />
+                    <span>{reelsMode ? 'Reel: ON' : 'Reel'}</span>
+                  </button>
+                )}
 
                 {setup === 'standup' && (
                   <button
@@ -576,17 +593,21 @@ export const ControlDock = memo(function ControlDock({
           <span>{roomConnected ? `Live (${roomPeerCount + 1})` : 'Live Room'}</span>
         </button>
 
-        {recording && (
-          <button
-            type="button"
-            className="dock-pill-btn is-recording"
-            onClick={onToggleRecord}
-            title="Stop recording"
-          >
-            <Square size={11} />
-            <span>Stop</span>
-          </button>
-        )}
+        <button
+          type="button"
+          className={`dock-pill-btn ${recording ? 'is-recording' : ''}`}
+          onClick={onToggleRecord}
+          title={
+            recording
+              ? 'Stop recording & open video preview'
+              : reelsMode
+                ? 'Record vertical Reel of stage & crowd'
+                : 'Record full 3D stage, crowd & audio'
+          }
+        >
+          {recording ? <Square size={11} /> : <Circle size={11} />}
+          <span>{recording ? 'Stop Rec' : reelsMode ? 'Rec Reel' : 'Record'}</span>
+        </button>
 
         <span className="dock-sep" aria-hidden="true" />
 

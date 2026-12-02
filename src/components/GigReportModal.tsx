@@ -110,16 +110,31 @@ export function GigReportModal({ report, setup = 'dj', onClose }: GigReportModal
           </svg>
         </div>
 
-        <audio controls src={report.audioUrl} className="gig-audio-player" />
+        {report.hasVideo ? (
+          <video
+            controls
+            playsInline
+            src={report.audioUrl}
+            className={`gig-video-player ${report.isReels ? 'is-reels' : ''}`}
+          />
+        ) : (
+          <audio controls src={report.audioUrl} className="gig-audio-player" />
+        )}
 
         <div className="gig-footer-actions">
           <a
             href={report.audioUrl}
-            download={`frontrow-session-${Date.now()}.webm`}
+            download={`frontrow-${report.isReels ? 'reel' : report.hasVideo ? 'stage-set' : 'session'}-${Date.now()}.${report.mimeType.includes('mp4') ? 'mp4' : 'webm'}`}
             className="action-btn is-live"
           >
             <Download size={14} />
-            <span>Download Audio Recording</span>
+            <span>
+              {report.isReels
+                ? 'Download Reel Video'
+                : report.hasVideo
+                  ? 'Download Stage Video'
+                  : 'Download Audio Recording'}
+            </span>
           </a>
         </div>
       </div>

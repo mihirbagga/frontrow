@@ -229,10 +229,11 @@ export class AudioEngine {
     const gain = this.ctx.createGain();
     gain.gain.value = 0;
 
-    // Route directly to destination, NEVER into analyser (avoids feedback loop!)
+    // Route directly to destination + recording bus, NEVER into analyser (avoids feedback loop!)
     src.connect(filter);
     filter.connect(gain);
     gain.connect(this.ctx.destination);
+    if (this.recordDest) gain.connect(this.recordDest);
     src.start();
 
     this.crowdNoiseSource = src;
@@ -264,6 +265,7 @@ export class AudioEngine {
     osc.connect(filter);
     filter.connect(env);
     env.connect(this.ctx.destination);
+    if (this.recordDest) env.connect(this.recordDest);
     osc.start(now);
     osc.stop(now + 1.45);
 

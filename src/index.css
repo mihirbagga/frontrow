@@ -56,6 +56,37 @@ textarea {
   touch-action: none;
 }
 
+.wiber-canvas-root.is-reels {
+  top: 74px;
+  bottom: 66px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  height: calc(100dvh - 140px);
+  width: min(calc((100dvh - 140px) * 9 / 16), calc(100vw - 24px));
+  border-radius: 22px;
+  overflow: hidden;
+  border: 2px solid rgba(245, 196, 81, 0.7);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), 0 0 40px rgba(245, 196, 81, 0.2);
+}
+
+.wiber-canvas-root.is-reels::after {
+  content: attr(data-ratio);
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 5;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(10, 12, 24, 0.72);
+  border: 1px solid rgba(245, 196, 81, 0.5);
+  color: #fff4d6;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+
 /* Top Studio Bar */
 .wiber-topbar {
   position: absolute;
@@ -2367,6 +2398,23 @@ textarea {
   width: 100%;
 }
 
+.gig-video-player {
+  width: 100%;
+  max-height: 240px;
+  border-radius: 12px;
+  background: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.gig-video-player.is-reels {
+  width: auto;
+  max-width: 100%;
+  max-height: 340px;
+  aspect-ratio: 9 / 16;
+  margin: 0 auto;
+  display: block;
+}
+
 .gig-footer-actions {
   display: flex;
   justify-content: flex-end;
@@ -3211,6 +3259,14 @@ textarea {
 }
 
 @media (max-width: 720px) {
+  .wiber-canvas-root.is-reels {
+    top: 128px;
+    bottom: calc(58px + env(safe-area-inset-bottom));
+    height: calc(100dvh - 190px - env(safe-area-inset-bottom));
+    width: min(calc((100dvh - 190px - env(safe-area-inset-bottom)) * 9 / 16), calc(100vw - 16px));
+    border-radius: 16px;
+  }
+
   .wiber-topbar {
     top: max(8px, env(safe-area-inset-top));
     left: 8px;
@@ -3488,5 +3544,60 @@ textarea {
 
   .hero-btn {
     padding: 10px 14px;
+  }
+}
+
+/* Settings popover layout fixes: wrap pills instead of squashing/overflowing */
+.settings-popover {
+  width: min(820px, calc(100vw - 24px));
+  overflow-x: hidden;
+}
+.settings-popover-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px 24px;
+}
+.settings-popover .dock-section {
+  min-width: 0;
+  gap: 9px;
+}
+.settings-popover .mini-pills,
+.settings-popover .groove-controls,
+.settings-popover .crowd-controls,
+.settings-popover .mic-controls {
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.settings-popover .mini-pill,
+.settings-popover .ghost-mini-btn {
+  white-space: nowrap;
+  flex: 0 0 auto;
+  line-height: 1.2;
+  padding: 7px 12px;
+}
+.settings-popover .ghost-mini-btn svg {
+  flex-shrink: 0;
+}
+.settings-popover .theme-swatches {
+  margin-left: 0;
+  padding: 6px 4px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.settings-popover .slider-inline {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.settings-popover .slider-inline input[type='range'] {
+  flex: 1;
+  min-width: 70px;
+  width: auto;
+}
+.settings-popover .slider-inline > span {
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .settings-popover-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
