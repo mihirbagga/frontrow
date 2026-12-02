@@ -8,6 +8,9 @@ function wiberSignalingPlugin() {
     name: 'wiber-live-room-signaling',
     configureServer(server: ViteDevServer) {
       server.middlewares.use((req, res, next) => {
+        if (req.url === '/landing' || req.url === '/landing/') {
+          req.url = '/landing.html';
+        }
         if (req.url && req.url.startsWith('/api/users')) {
           void handleUsersApi(req, res).then((handled) => {
             if (!handled) next();

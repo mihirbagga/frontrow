@@ -121,7 +121,11 @@ export function App() {
       return null;
     }
   });
-  const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('performer');
+  const [cameraPreset, setCameraPreset] = useState<CameraPresetId>(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('demo') === '1'
+      ? 'drone'
+      : 'performer',
+  );
   const [lightTheme, setLightTheme] = useState<LightThemeId>('neon');
   const [crowdCount, setCrowdCount] = useState(190);
   const [visibleCrowd, setVisibleCrowd] = useState(85);
@@ -143,7 +147,15 @@ export function App() {
   const [sourceMode, setSourceMode] = useState<AudioSourceMode>('groove');
   const [isActive, setIsActive] = useState(false);
   const [currentUser, setCurrentUser] = useState<FrontRowUser | null>(() => loadActiveUser());
-  const [showOnboarding, setShowOnboarding] = useState(true);
+  const [demoGuestMode, setDemoGuestMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const sp = new URLSearchParams(window.location.search);
+    return sp.get('demo') === '1' && !sp.get('room');
+  });
+  const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return new URLSearchParams(window.location.search).get('demo') !== '1';
+  });
   const [zenMode, setZenMode] = useState(false);
   const [uiTheme, setUiTheme] = useState<UiThemeId>(() => loadUiTheme());
   useEffect(() => {
@@ -988,12 +1000,16 @@ export function App() {
     poseActiveRef.current = false;
     setPose(createEmptyPose());
   }, [poseTracker]);
+  const handleOpenAuth = useCallback(() => {
+    setDemoGuestMode(false);
+  }, []);
   const handleLogout = useCallback(() => {
     roomManagerRef.current?.leaveRoom();
     setRoomShowDetails(null);
     setChatMessages([]);
     saveActiveUser(null);
     setCurrentUser(null);
+    setDemoGuestMode(false);
   }, []);
 
   const handleFrame = useCallback(
@@ -1210,7 +1226,7 @@ export function App() {
       className={`wiber-app vibe-${frame.vibe} ${frame.active ? 'is-live' : ''} ${frame.dropPulse > 0.35 ? 'is-drop' : ''}`}
     >
       <audio ref={remoteAudioElRef} autoPlay playsInline style={{ display: 'none' }} />
-      {currentUser && (
+      {(currentUser || demoGuestMode) && (
         <Suspense fallback={<div className="wiber-canvas-root" />}>
           <WiberStageCanvas
             audioEngine={audioEngine}
@@ -1235,7 +1251,7 @@ export function App() {
         </Suspense>
       )}
 
-      <BlingLayer frame={frame} hidden={zenMode || !currentUser} />
+      <BlingLayer frame={frame} hidden={zenMode || (!currentUser && !demoGuestMode)} />
 
       <TopBar
         setup={setup}
@@ -1252,6 +1268,7 @@ export function App() {
         audienceOnly={isAudience}
         artistName={artistName}
         currentUsername={currentUser?.username}
+        onOpenAuth={!currentUser && demoGuestMode ? handleOpenAuth : undefined}
         onLogout={handleLogout}
       />
 
@@ -1325,7 +1342,7 @@ export function App() {
         </Suspense>
       )}
 
-      {!currentUser && (
+      {!currentUser && !demoGuestMode && (
         <AuthGateModal
           inviteRoomCode={pendingRoomCode}
           onAuthenticated={(user) => {
@@ -1339,6 +1356,22 @@ export function App() {
             pushReaction(`Welcome @${user.username}! Backstage pass verified.`, 'hype');
           }}
         />
+      )}
+
+      {demoGuestMode && !isActive && !showOnboarding && (
+        <div className="demo-launch-float">
+          <button
+            type="button"
+            className="hero-btn primary demo-play-pill"
+            onClick={() => void handleWatchDemo()}
+          >
+            <Play size={18} />
+            <span className="hero-btn-text">
+              <strong>Play Live 3D Demo</strong>
+              <small>Start club audio, lasers, drone cam &amp; crowd hype</small>
+            </span>
+          </button>
+        </div>
       )}
 
       {currentUser && !isAudience && !pendingRoomCode && showOnboarding && (

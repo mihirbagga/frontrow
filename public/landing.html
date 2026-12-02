@@ -1,0 +1,2337 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>FrontRow — Perform Live. Pack the Room.</title>
+    <meta
+      name="description"
+      content="Turn your browser into a packed 3D concert venue. Live audio-reactive crowds, Dual-Deck DJ mixer, Rekordbox & MIDI sync, webcam pose mirror, 7 venues, and multiplayer fan rooms — free in your browser."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="FrontRow — Perform Live. Pack the Room." />
+    <meta
+      property="og:description"
+      content="Stop practicing to an empty wall. Perform DJ sets, vocals, guitar, piano, or stand-up in front of an AI-reactive 3D crowd and live fans."
+    />
+    <meta property="og:image" content="/frontrow-banner.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="FrontRow — Perform Live. Pack the Room." />
+    <meta
+      name="twitter:description"
+      content="Turn any practice session or live set into a packed 3D live show right in your browser."
+    />
+    <meta name="twitter:image" content="/frontrow-banner.jpg" />
+    <link rel="icon" type="image/svg+xml" href="/frontrow-logo.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0e0d12;
+        --bg-soft: #15131b;
+        --surface: rgba(28, 25, 30, 0.78);
+        --surface-hi: rgba(46, 42, 36, 0.72);
+        --border: rgba(245, 196, 81, 0.22);
+        --border-subtle: rgba(255, 255, 255, 0.1);
+        --text: #f7f3ea;
+        --muted: #b3ab9c;
+        --gold: #f5c451;
+        --gold-hi: #fff4d6;
+        --gold-deep: #c9952a;
+        --cyan: #00f0ff;
+        --pink: #ff2bd6;
+        --emerald: #34d399;
+        --chrome-gold: linear-gradient(180deg, #fff8e1 0%, #f9dc8c 28%, #f5c451 55%, #c9952a 90%);
+        --radius-lg: 22px;
+        --radius-md: 16px;
+        --max-w: 1180px;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(ellipse 80% 50% at 15% -10%, rgba(245, 196, 81, 0.14), transparent 65%),
+          radial-gradient(ellipse 65% 45% at 85% 5%, rgba(255, 43, 214, 0.14), transparent 60%),
+          radial-gradient(ellipse 60% 50% at 50% 60%, rgba(0, 240, 255, 0.06), transparent 70%),
+          var(--bg);
+        color: var(--text);
+        line-height: 1.55;
+        overflow-x: hidden;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button {
+        font-family: inherit;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+
+      .wrap {
+        width: 100%;
+        max-width: var(--max-w);
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+
+      /* Sticky Glass Header */
+      .nav-outer {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        padding: 12px 16px 0;
+      }
+
+      .nav {
+        max-width: var(--max-w);
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 10px 16px;
+        border-radius: 999px;
+        background: rgba(14, 13, 18, 0.82);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid var(--border);
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .brand img {
+        width: 38px;
+        height: 38px;
+        flex-shrink: 0;
+        filter: drop-shadow(0 0 10px rgba(255, 43, 214, 0.55));
+      }
+
+      .brand-name {
+        font-weight: 900;
+        font-size: 17px;
+        letter-spacing: 0.14em;
+        background: linear-gradient(90deg, var(--gold-hi), var(--gold), #ff80d5, var(--gold));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .brand-tag {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      .nav-links a:hover {
+        color: var(--gold-hi);
+      }
+
+      .nav-cta-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 18px;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 13.5px;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+        white-space: nowrap;
+      }
+
+      .btn:hover {
+        transform: translateY(-1px);
+      }
+
+      .btn-gold {
+        background: var(--chrome-gold);
+        color: #1f1503;
+        box-shadow: 0 6px 26px rgba(245, 196, 81, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      }
+
+      .btn-gold:hover {
+        box-shadow: 0 10px 32px rgba(245, 196, 81, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      }
+
+      .btn-glass {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: rgba(255, 255, 255, 0.16);
+        color: var(--text);
+      }
+
+      .btn-glass:hover {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: var(--border);
+      }
+
+      /* Hero Section */
+      .hero {
+        padding: 56px 0 42px;
+      }
+
+      .hero-grid {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 36px;
+        align-items: center;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 13px;
+        border-radius: 999px;
+        background: rgba(245, 196, 81, 0.12);
+        border: 1px solid rgba(245, 196, 81, 0.36);
+        color: var(--gold-hi);
+        font-size: 11.5px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin-bottom: 18px;
+      }
+
+      .pulse-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--emerald);
+        box-shadow: 0 0 10px var(--emerald);
+      }
+
+      .hero h1 {
+        margin: 0 0 16px;
+        font-size: clamp(34px, 5vw, 58px);
+        line-height: 1.05;
+        font-weight: 900;
+        letter-spacing: -0.025em;
+      }
+
+      .hero h1 .shine {
+        display: block;
+        margin-top: 6px;
+        background: linear-gradient(95deg, var(--gold-hi) 0%, var(--gold) 35%, #ff7ae5 72%, var(--cyan) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .hero-sub {
+        margin: 0 0 26px;
+        font-size: clamp(15.5px, 1.8vw, 18.5px);
+        color: var(--muted);
+        max-width: 560px;
+      }
+
+      .hero-ctas {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+
+      .hero-ctas .btn {
+        padding: 14px 24px;
+        font-size: 15px;
+      }
+
+      .trust-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #d6cfc0;
+      }
+
+      .trust-strip span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .trust-strip svg {
+        color: var(--gold);
+        flex-shrink: 0;
+      }
+
+      /* Hero Visual Frame */
+      .hero-stage-card {
+        position: relative;
+        padding: 12px;
+        border-radius: 24px;
+        background: linear-gradient(155deg, rgba(40, 34, 28, 0.9), rgba(14, 13, 18, 0.95));
+        border: 1px solid rgba(245, 196, 81, 0.35);
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72), 0 0 60px rgba(255, 43, 214, 0.16);
+      }
+
+      .hero-stage-media {
+        position: relative;
+        border-radius: 16px;
+        overflow: hidden;
+        aspect-ratio: 16 / 9;
+        background: #090612;
+      }
+
+      .hero-stage-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .hero-telemetry-bar {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      .telemetry-tile {
+        padding: 9px 11px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .telemetry-tile small {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .telemetry-tile strong {
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--gold-hi);
+      }
+
+      /* Sections */
+      section {
+        padding: 58px 0;
+      }
+
+      .section-head {
+        text-align: center;
+        max-width: 700px;
+        margin: 0 auto 34px;
+      }
+
+      .section-kicker {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--gold);
+        margin-bottom: 8px;
+      }
+
+      .section-head h2 {
+        margin: 0 0 10px;
+        font-size: clamp(26px, 3.6vw, 40px);
+        line-height: 1.12;
+        font-weight: 900;
+      }
+
+      .section-head p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15.5px;
+      }
+
+      /* Interactive Performer Mode Showcase */
+      .mode-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 22px;
+      }
+
+      .mode-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-radius: 999px;
+        border: 1px solid var(--border-subtle);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--muted);
+        font-size: 13.5px;
+        font-weight: 700;
+        transition: all 0.15s ease;
+      }
+
+      .mode-tab:hover {
+        color: var(--text);
+        border-color: var(--border);
+      }
+
+      .mode-tab.is-active {
+        background: var(--chrome-gold);
+        color: #1f1503;
+        border-color: transparent;
+        box-shadow: 0 4px 20px rgba(245, 196, 81, 0.35);
+      }
+
+      .mode-panel {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 24px;
+        padding: 26px;
+        border-radius: var(--radius-lg);
+        background: linear-gradient(155deg, rgba(32, 28, 26, 0.86), rgba(14, 13, 18, 0.94));
+        border: 1px solid var(--border);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      }
+
+      .mode-panel h3 {
+        margin: 0 0 10px;
+        font-size: 24px;
+        font-weight: 800;
+        color: var(--gold-hi);
+      }
+
+      .mode-panel p {
+        margin: 0 0 18px;
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      .check-list {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 20px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .check-list li {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        font-size: 14px;
+        color: var(--text);
+      }
+
+      .check-list svg {
+        color: var(--gold);
+        flex-shrink: 0;
+        margin-top: 3px;
+      }
+
+      .mode-spec-card {
+        padding: 20px;
+        border-radius: var(--radius-md);
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .spec-pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .spec-pill {
+        padding: 5px 11px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        background: rgba(245, 196, 81, 0.12);
+        border: 1px solid rgba(245, 196, 81, 0.28);
+        color: var(--gold-hi);
+      }
+
+      .spec-highlight {
+        padding: 14px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(0, 240, 255, 0.08), rgba(255, 43, 214, 0.08));
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 13px;
+        color: #e9e4d9;
+      }
+
+      /* Feature Grid */
+      .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+
+      .feature-card {
+        padding: 22px;
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        border: 1px solid var(--border-subtle);
+        transition: transform 0.16s ease, border-color 0.16s ease;
+      }
+
+      .feature-card:hover {
+        transform: translateY(-3px);
+        border-color: var(--border);
+      }
+
+      .feature-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        background: rgba(245, 196, 81, 0.14);
+        border: 1px solid rgba(245, 196, 81, 0.35);
+        color: var(--gold);
+        margin-bottom: 14px;
+      }
+
+      .feature-card h3 {
+        margin: 0 0 8px;
+        font-size: 17px;
+        font-weight: 800;
+      }
+
+      .feature-card p {
+        margin: 0;
+        font-size: 13.8px;
+        color: var(--muted);
+      }
+
+      /* 7 Venues Grid */
+      .venues-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 14px;
+      }
+
+      .venue-card {
+        padding: 16px 18px;
+        border-radius: var(--radius-md);
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .venue-swatch {
+        height: 5px;
+        width: 44px;
+        border-radius: 999px;
+        margin-bottom: 4px;
+      }
+
+      .venue-card strong {
+        font-size: 15px;
+        font-weight: 800;
+      }
+
+      .venue-card span {
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      /* Comparison Banner */
+      .compare-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+      }
+
+      .compare-card {
+        padding: 24px;
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border-subtle);
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .compare-card.is-hero {
+        background: linear-gradient(155deg, rgba(46, 38, 22, 0.72), rgba(18, 16, 22, 0.94));
+        border-color: rgba(245, 196, 81, 0.45);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      }
+
+      .compare-card h3 {
+        margin: 0 0 14px;
+        font-size: 19px;
+        font-weight: 800;
+      }
+
+      .compare-card.is-hero h3 {
+        color: var(--gold-hi);
+      }
+
+      /* Offering / Free Access Box */
+      .offering-box {
+        padding: 32px;
+        border-radius: 26px;
+        background: linear-gradient(145deg, rgba(36, 30, 22, 0.9), rgba(14, 13, 18, 0.96));
+        border: 1px solid rgba(245, 196, 81, 0.45);
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 28px;
+        align-items: center;
+      }
+
+      .price-badge {
+        display: inline-block;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: rgba(52, 211, 153, 0.16);
+        border: 1px solid rgba(52, 211, 153, 0.45);
+        color: #a7f3d0;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 10px;
+      }
+
+      .price-big {
+        font-size: 42px;
+        font-weight: 900;
+        line-height: 1.05;
+        margin: 0 0 8px;
+        color: var(--gold-hi);
+      }
+
+      .price-big small {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      /* FAQ Accordion */
+      .faq-list {
+        max-width: 780px;
+        margin: 0 auto;
+        display: grid;
+        gap: 10px;
+      }
+
+      .faq-item {
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        overflow: hidden;
+      }
+
+      .faq-q {
+        width: 100%;
+        padding: 16px 18px;
+        background: transparent;
+        border: none;
+        color: var(--text);
+        font-size: 15px;
+        font-weight: 700;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .faq-a {
+        display: none;
+        padding: 0 18px 16px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      .faq-item.is-open .faq-a {
+        display: block;
+      }
+
+      .faq-item.is-open .faq-plus {
+        transform: rotate(45deg);
+      }
+
+      .faq-plus {
+        font-size: 20px;
+        line-height: 1;
+        color: var(--gold);
+        transition: transform 0.15s ease;
+      }
+
+      /* Final CTA */
+      .final-cta {
+        text-align: center;
+        padding: 46px 24px;
+        border-radius: 26px;
+        background:
+          radial-gradient(circle at 50% 0%, rgba(245, 196, 81, 0.2), transparent 60%),
+          linear-gradient(160deg, rgba(28, 24, 34, 0.9), rgba(12, 11, 16, 0.96));
+        border: 1px solid rgba(245, 196, 81, 0.36);
+      }
+
+      .final-cta h2 {
+        margin: 0 0 10px;
+        font-size: clamp(26px, 4vw, 42px);
+        font-weight: 900;
+      }
+
+      .final-cta p {
+        margin: 0 auto 22px;
+        max-width: 560px;
+        color: var(--muted);
+      }
+
+      footer {
+        padding: 28px 0 40px;
+        text-align: center;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      /* Mobile Breakpoints */
+      @media (max-width: 960px) {
+        .hero-grid,
+        .mode-panel,
+        .compare-grid,
+        .offering-box {
+          grid-template-columns: 1fr;
+        }
+        .feature-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      @media (max-width: 680px) {
+        .nav-links {
+          display: none;
+        }
+        .nav {
+          padding: 8px 12px;
+        }
+        .brand-tag {
+          display: none;
+        }
+        .hero {
+          padding: 28px 0 24px;
+        }
+        section {
+          padding: 36px 0;
+        }
+        .feature-grid {
+          grid-template-columns: 1fr;
+        }
+        .hero-telemetry-bar {
+          grid-template-columns: 1fr;
+        }
+        .hero-ctas .btn {
+          width: 100%;
+        }
+        .mode-panel,
+        .offering-box {
+          padding: 18px;
+        }
+      }
+
+      /* ================= ANIMATION LAYER ================= */
+      #fx-bg {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+        pointer-events: none;
+      }
+      body { background-attachment: fixed; }
+
+      .cursor-glow {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 520px;
+        height: 520px;
+        margin: -260px 0 0 -260px;
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 0;
+        background: radial-gradient(circle, rgba(245, 196, 81, 0.09), rgba(255, 43, 214, 0.05) 40%, transparent 70%);
+        transform: translate3d(-999px, -999px, 0);
+        transition: opacity 0.4s ease;
+        mix-blend-mode: screen;
+      }
+
+      main, footer { position: relative; z-index: 1; }
+      .nav-outer { z-index: 50; }
+
+      .nav { transition: padding 0.3s ease, box-shadow 0.3s ease, background 0.3s ease; }
+      .nav-outer.is-scrolled .nav {
+        background: rgba(14, 13, 18, 0.92);
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65), 0 0 30px rgba(245, 196, 81, 0.12);
+      }
+      .nav-links a { position: relative; transition: color 0.2s ease; }
+      .nav-links a::after {
+        content: '';
+        position: absolute;
+        left: 0; right: 0; bottom: -5px;
+        height: 2px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, var(--gold), var(--pink));
+        transform: scaleX(0);
+        transition: transform 0.25s ease;
+      }
+      .nav-links a:hover::after { transform: scaleX(1); }
+      .brand img { animation: logoFloat 4s ease-in-out infinite; }
+      @keyframes logoFloat {
+        0%, 100% { transform: translateY(0) rotate(0); filter: drop-shadow(0 0 10px rgba(255, 43, 214, 0.55)); }
+        50% { transform: translateY(-2px) rotate(-4deg); filter: drop-shadow(0 0 16px rgba(0, 240, 255, 0.6)); }
+      }
+
+      /* Shimmering gradient text */
+      .brand-name, .hero h1 .shine {
+        background-size: 250% 100%;
+        animation: shimmer 6s linear infinite;
+      }
+      @keyframes shimmer { to { background-position: -250% 0; } }
+
+      /* Buttons: sheen sweep */
+      .btn-gold { position: relative; overflow: hidden; isolation: isolate; }
+      .btn-gold::after {
+        content: '';
+        position: absolute;
+        top: 0; left: -60%;
+        width: 40%; height: 100%;
+        background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+        transform: skewX(-20deg);
+        animation: sheen 3.6s ease-in-out infinite;
+        z-index: -1;
+      }
+      @keyframes sheen { 0%, 60% { left: -60%; } 100% { left: 130%; } }
+      .btn:active { transform: translateY(0) scale(0.97); }
+
+      .pulse-dot { animation: pulse 1.6s ease-out infinite; }
+      @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+        100% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
+      }
+
+      /* Hero entrance */
+      .hero { position: relative; }
+      .hero-in > * { opacity: 0; transform: translateY(24px); animation: heroIn 0.9s cubic-bezier(.2,.8,.2,1) forwards; }
+      .hero-in > *:nth-child(1) { animation-delay: 0.05s; }
+      .hero-in > *:nth-child(2) { animation-delay: 0.18s; }
+      .hero-in > *:nth-child(3) { animation-delay: 0.32s; }
+      .hero-in > *:nth-child(4) { animation-delay: 0.46s; }
+      .hero-in > *:nth-child(5) { animation-delay: 0.6s; }
+      @keyframes heroIn { to { opacity: 1; transform: none; } }
+
+      .hero-stage-card {
+        opacity: 0;
+        animation: cardIn 1.1s 0.3s cubic-bezier(.2,.8,.2,1) forwards;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      @keyframes cardIn {
+        from { opacity: 0; transform: perspective(1000px) rotateY(-14deg) translateY(30px) scale(0.94); }
+        to { opacity: 1; transform: perspective(1000px) rotateY(0) translateY(0) scale(1); }
+      }
+      /* animated conic border */
+      .hero-stage-card::before {
+        content: '';
+        position: absolute;
+        inset: -1px;
+        border-radius: 25px;
+        padding: 1.5px;
+        background: conic-gradient(from var(--ang, 0deg), var(--gold), var(--pink), var(--cyan), var(--gold));
+        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        animation: spinBorder 5s linear infinite;
+        pointer-events: none;
+      }
+      @property --ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+      @keyframes spinBorder { to { --ang: 360deg; } }
+      .hero-stage-card::after {
+        content: '';
+        position: absolute;
+        inset: 20px;
+        z-index: -1;
+        border-radius: 30px;
+        background: conic-gradient(from var(--ang, 0deg), rgba(245,196,81,.5), rgba(255,43,214,.5), rgba(0,240,255,.5), rgba(245,196,81,.5));
+        filter: blur(50px);
+        opacity: 0.55;
+        animation: spinBorder 5s linear infinite;
+      }
+
+      .hero-stage-media { aspect-ratio: 4 / 4.4; max-height: 560px; width: 100%; }
+      .hero-stage-media img { object-position: 100% 40%; transform-origin: 70% 60%; animation: kenBurns 18s ease-in-out infinite alternate; }
+      @media (max-width: 960px) { .hero-stage-media { aspect-ratio: 1 / 1; } }
+      @keyframes kenBurns { from { transform: scale(1); } to { transform: scale(1.08) translate(-1%, -1%); } }
+
+      .stage-beams { position: absolute; inset: 0; pointer-events: none; overflow: hidden; mix-blend-mode: screen; }
+      .stage-beams i {
+        position: absolute;
+        top: -20%;
+        width: 18%;
+        height: 140%;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 75%);
+        transform-origin: top center;
+        filter: blur(6px);
+        opacity: 0.5;
+      }
+      .stage-beams i:nth-child(1) { left: 12%; background: linear-gradient(180deg, rgba(0,240,255,.55), transparent 75%); animation: beam 4.2s ease-in-out infinite alternate; }
+      .stage-beams i:nth-child(2) { left: 42%; background: linear-gradient(180deg, rgba(245,196,81,.55), transparent 75%); animation: beam 3.4s -1s ease-in-out infinite alternate-reverse; }
+      .stage-beams i:nth-child(3) { left: 72%; background: linear-gradient(180deg, rgba(255,43,214,.55), transparent 75%); animation: beam 5s -2s ease-in-out infinite alternate; }
+      @keyframes beam { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+
+      .eq-bars {
+        position: absolute;
+        left: 0; right: 0; bottom: 0;
+        height: 16%;
+        display: flex;
+        align-items: flex-end;
+        gap: 3px;
+        padding: 0 10px 8px;
+        pointer-events: none;
+        background: linear-gradient(0deg, rgba(9, 6, 18, 0.75), transparent);
+      }
+      .eq-bars span {
+        flex: 1;
+        height: 100%;
+        border-radius: 2px 2px 0 0;
+        background: linear-gradient(0deg, var(--gold-deep), var(--gold), var(--pink));
+        transform-origin: bottom;
+        transform: scaleY(0.2);
+        opacity: 0.85;
+        box-shadow: 0 0 8px rgba(245, 196, 81, 0.5);
+      }
+      .live-badge {
+        position: absolute;
+        top: 12px; left: 12px;
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: rgba(255, 34, 68, 0.9);
+        color: #fff;
+        font-size: 11px; font-weight: 900; letter-spacing: 0.14em;
+        box-shadow: 0 0 20px rgba(255, 34, 68, 0.6);
+      }
+      .live-badge::before {
+        content: ''; width: 7px; height: 7px; border-radius: 50%; background: #fff;
+        animation: blink 1s steps(2) infinite;
+      }
+      @keyframes blink { 50% { opacity: 0; } }
+
+      .telemetry-tile { position: relative; overflow: hidden; }
+      .telemetry-tile strong { display: block; font-variant-numeric: tabular-nums; transition: color 0.3s; }
+      .hype-meter { height: 3px; margin-top: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; }
+      .hype-meter b { display: block; height: 100%; width: 90%; background: linear-gradient(90deg, var(--emerald), var(--gold), var(--pink)); transition: width 0.4s ease; }
+
+      /* Marquee */
+      .marquee {
+        padding: 14px 0;
+        border-block: 1px solid var(--border);
+        background: linear-gradient(90deg, rgba(245,196,81,.06), rgba(255,43,214,.06), rgba(0,240,255,.06));
+        overflow: hidden;
+        transform: rotate(-1.2deg);
+        margin: 10px -10px;
+        -webkit-mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+        mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+      }
+      .marquee-track { display: flex; width: max-content; animation: marquee 32s linear infinite; }
+      .marquee:hover .marquee-track { animation-play-state: paused; }
+      .marquee-track span {
+        font-family: 'Bungee', 'Outfit', sans-serif;
+        font-size: clamp(16px, 2.2vw, 22px);
+        padding: 0 22px;
+        white-space: nowrap;
+        color: var(--gold-hi);
+      }
+      .marquee-track span:nth-child(3n+2) { color: #ff8be6; }
+      .marquee-track span:nth-child(3n) { color: #7ff7ff; }
+      .marquee-track em { font-style: normal; color: var(--gold); opacity: 0.6; padding: 0 4px; }
+      @keyframes marquee { to { transform: translateX(-50%); } }
+
+      /* Section heads */
+      .section-head h2 { background: linear-gradient(180deg, #fff, #d8cfbf); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .section-kicker { position: relative; padding: 0 22px; }
+      .section-kicker::before, .section-kicker::after {
+        content: ''; position: absolute; top: 50%; width: 14px; height: 1px; background: var(--gold);
+      }
+      .section-kicker::before { left: 0; } .section-kicker::after { right: 0; }
+
+      /* Scroll reveal */
+      .reveal { opacity: 0; transform: translateY(34px) scale(0.98); transition: opacity 0.8s cubic-bezier(.2,.8,.2,1), transform 0.8s cubic-bezier(.2,.8,.2,1); transition-delay: var(--d, 0s); }
+      .reveal.is-in { opacity: 1; transform: none; }
+
+      /* Cards: glow follow + tilt */
+      .feature-card, .venue-card, .compare-card, .mode-panel {
+        position: relative;
+        overflow: hidden;
+      }
+      .feature-card::before, .venue-card::before, .compare-card::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgba(245, 196, 81, 0.14), transparent 60%);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        pointer-events: none;
+      }
+      .feature-card:hover::before, .venue-card:hover::before, .compare-card:hover::before { opacity: 1; }
+      .feature-card.is-in, .venue-card.is-in {
+        transition: opacity 0.8s cubic-bezier(.2,.8,.2,1), transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        transition-delay: 0s;
+      }
+      .feature-card:hover { box-shadow: 0 18px 50px rgba(0,0,0,.5), 0 0 30px rgba(245,196,81,.12); }
+      .feature-icon { transition: transform 0.4s cubic-bezier(.3,1.6,.5,1), box-shadow 0.3s; }
+      .feature-card:hover .feature-icon { transform: rotate(-10deg) scale(1.15); box-shadow: 0 0 24px rgba(245,196,81,.45); }
+
+      .venue-card { transition: transform 0.25s ease, border-color 0.25s ease; }
+      .venue-card:hover { transform: translateY(-4px); border-color: var(--border); }
+      .venue-swatch { transition: width 0.4s cubic-bezier(.3,1.4,.5,1); background-size: 200% 100% !important; animation: swatch 3s ease-in-out infinite alternate; }
+      .venue-card:hover .venue-swatch { width: 100%; }
+      @keyframes swatch { to { background-position: 100% 0; } }
+
+      .compare-card.is-hero::after {
+        content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+        background: conic-gradient(from 0deg, transparent 0 75%, rgba(245,196,81,.18) 85%, transparent 95%);
+        animation: spin 7s linear infinite; pointer-events: none; z-index: 0;
+      }
+      .compare-card > * { position: relative; z-index: 1; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      /* Mode tabs/panel */
+      .mode-tab { transition: all 0.25s ease; }
+      .mode-tab:hover { transform: translateY(-2px); }
+      .mode-panel .anim-in > * { opacity: 0; transform: translateX(-14px); animation: slideIn 0.5s cubic-bezier(.2,.8,.2,1) forwards; }
+      .mode-panel .anim-in li { opacity: 0; transform: translateX(-14px); animation: slideIn 0.5s cubic-bezier(.2,.8,.2,1) forwards; }
+      .mode-panel .spec-pill { display: inline-block; opacity: 0; transform: scale(0.6); animation: pop 0.45s cubic-bezier(.3,1.6,.5,1) forwards; }
+      @keyframes slideIn { to { opacity: 1; transform: none; } }
+      @keyframes pop { to { opacity: 1; transform: scale(1); } }
+
+      /* Price */
+      .price-big { font-size: 56px; text-shadow: 0 0 40px rgba(245,196,81,.35); }
+      .offering-box { position: relative; overflow: hidden; }
+      .offering-box::before {
+        content: ''; position: absolute; inset: 0;
+        background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.06) 50%, transparent 60%);
+        background-size: 250% 100%;
+        animation: shimmer 5s linear infinite;
+        pointer-events: none;
+      }
+
+      /* FAQ smooth */
+      .faq-a { display: grid !important; grid-template-rows: 0fr; padding-bottom: 0; transition: grid-template-rows 0.35s ease, padding 0.35s ease; }
+      .faq-a > div { overflow: hidden; }
+      .faq-item.is-open .faq-a { grid-template-rows: 1fr; padding-bottom: 16px; }
+      .faq-item { transition: border-color 0.25s, background 0.25s; }
+      .faq-item.is-open { border-color: var(--border); background: rgba(245,196,81,.05); }
+      .faq-plus { transition: transform 0.3s cubic-bezier(.3,1.6,.5,1); }
+
+      /* Final CTA */
+      .final-cta { position: relative; overflow: hidden; }
+      .final-cta h2 { animation: glowPulse 3s ease-in-out infinite; }
+      @keyframes glowPulse { 50% { text-shadow: 0 0 30px rgba(245,196,81,.5), 0 0 60px rgba(255,43,214,.25); } }
+      .confetti-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+      .final-cta > *:not(canvas) { position: relative; }
+
+      /* Interactive Watch & Play Demo Section */
+      .hero-play-overlay {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 6;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 11px 20px;
+        border-radius: 999px;
+        background: rgba(14, 13, 18, 0.84);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(245, 196, 81, 0.65);
+        color: var(--gold-hi);
+        font-size: 13.5px;
+        font-weight: 800;
+        box-shadow: 0 10px 34px rgba(0, 0, 0, 0.7), 0 0 24px rgba(245, 196, 81, 0.3);
+        transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+      }
+
+      .hero-play-overlay:hover {
+        transform: translate(-50%, -50%) scale(1.05);
+        background: var(--chrome-gold);
+        color: #1f1503;
+      }
+
+      .hero-play-triangle {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--chrome-gold);
+        color: #1f1503;
+        font-size: 11px;
+        padding-left: 2px;
+      }
+
+      .demo-shell {
+        border-radius: 24px;
+        padding: 14px;
+        background: linear-gradient(155deg, rgba(34, 29, 24, 0.92), rgba(12, 11, 16, 0.96));
+        border: 1px solid rgba(245, 196, 81, 0.36);
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.68), 0 0 50px rgba(255, 43, 214, 0.12);
+      }
+
+      .demo-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 4px 6px 12px;
+      }
+
+      .demo-status-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .demo-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--gold-hi);
+      }
+
+      .demo-chip.is-playing {
+        border-color: rgba(52, 211, 153, 0.55);
+        background: rgba(52, 211, 153, 0.14);
+        color: #a7f3d0;
+      }
+
+      .demo-canvas-wrap {
+        position: relative;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #07060d;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        aspect-ratio: 16 / 8.5;
+        min-height: 240px;
+      }
+
+      #demo-stage-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .demo-controls-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 12px 4px 2px;
+      }
+
+      .demo-btn-group {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .demo-btn-group .btn {
+        padding: 10px 16px;
+        font-size: 13px;
+      }
+
+      @media (max-width: 680px) {
+        .nav-demo-link {
+          display: none;
+        }
+        .demo-canvas-wrap {
+          aspect-ratio: 16 / 10.5;
+          min-height: 210px;
+        }
+        .demo-controls-bar {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .demo-btn-group .btn {
+          flex: 1;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation: none !important; transition: none !important; }
+        .reveal, .hero-in > *, .hero-stage-card, .mode-panel .anim-in > *, .mode-panel .anim-in li, .mode-panel .spec-pill { opacity: 1 !important; transform: none !important; }
+        .cursor-glow, #fx-bg { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="fx-bg" aria-hidden="true"></canvas>
+    <div class="cursor-glow" aria-hidden="true"></div>
+    <div class="nav-outer">
+      <nav class="nav" aria-label="Primary Navigation">
+        <a href="#top" class="brand">
+          <img src="/frontrow-logo.svg" alt="FrontRow logo" />
+          <div>
+            <span class="brand-name">FRONTROW</span>
+            <span class="brand-tag">Perform Live · Pack the Room</span>
+          </div>
+        </a>
+
+        <div class="nav-links">
+          <a href="#demo">Watch Demo</a>
+          <a href="#performers">Performers</a>
+          <a href="#features">Features</a>
+          <a href="#venues">7 Venues</a>
+          <a href="#offering">Free Access</a>
+          <a href="#faq">FAQ</a>
+        </div>
+
+        <div class="nav-cta-row">
+          <a href="/?demo=1" class="btn btn-glass nav-demo-link">Play Demo ▶</a>
+          <a href="/" class="btn btn-gold">Step Onto Stage →</a>
+        </div>
+      </nav>
+    </div>
+
+    <main id="top">
+      <!-- HERO -->
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div class="hero-in">
+            <div class="eyebrow">
+              <span class="pulse-dot"></span>
+              <span>Free in Your Browser · Zero Downloads</span>
+            </div>
+
+            <h1>
+              Stop Practicing to an Empty Wall.
+              <span class="shine">Pack a 3D Room Live.</span>
+            </h1>
+
+            <p class="hero-sub">
+              FrontRow transforms your browser into an interactive 3D concert stage—with an
+              AI-reactive crowd, playable Dual-Deck DJ mixer, Rekordbox &amp; MIDI sync, webcam
+              motion tracking, and live multiplayer fan rooms.
+            </p>
+
+            <div class="hero-ctas">
+              <a href="/" class="btn btn-gold">Launch Your Stage Free →</a>
+              <a href="#demo" id="hero-watch-demo" class="btn btn-glass">▶ Watch Demo</a>
+              <a href="/?demo=1" class="btn btn-glass">Play 3D Demo →</a>
+            </div>
+
+            <div class="trust-strip">
+              <span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+                5 Performer Modes
+              </span>
+              <span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+                7 Iconic 3D Venues
+              </span>
+              <span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+                WebRTC Live Fan Rooms
+              </span>
+              <span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+                DDJ-FLX4 / Rekordbox Sync
+              </span>
+            </div>
+          </div>
+
+          <div class="hero-stage-card">
+            <div class="hero-stage-media">
+              <img
+                src="/frontrow-banner.jpg"
+                alt="FrontRow 3D DJ stage with laser lighting, LED equalizer wall, cryo smoke, and cheering front-row crowd"
+              />
+              <div class="stage-beams" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="eq-bars" id="eq-bars" aria-hidden="true"></div>
+              <span class="live-badge" style="left:auto;right:12px">LIVE</span>
+              <button type="button" class="hero-play-overlay" id="hero-play-overlay">
+                <span class="hero-play-triangle">▶</span>
+                <span>Watch &amp; Play Demo</span>
+              </button>
+            </div>
+            <div class="hero-telemetry-bar">
+              <div class="telemetry-tile">
+                <small>Live Crowd Hype</small>
+                <strong id="t-hype">96% · EUPHORIC DROP</strong>
+                <div class="hype-meter"><b id="t-meter"></b></div>
+              </div>
+              <div class="telemetry-tile">
+                <small>Audio &amp; Pitch</small>
+                <strong id="t-bpm">124 BPM · A Minor</strong>
+              </div>
+              <div class="telemetry-tile">
+                <small>Stage Rig</small>
+                <strong id="t-rig">Cryo · Lasers · Pyro</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="marquee" aria-hidden="true"><div class="marquee-track"><span>DJ Sets<em>✦</em></span><span>Vocals<em>✦</em></span><span>Guitar Riffs<em>✦</em></span><span>Piano Nights<em>✦</em></span><span>Stand-Up<em>✦</em></span><span>Rekordbox Sync<em>✦</em></span><span>DDJ-FLX4<em>✦</em></span><span>Cryo Jets<em>✦</em></span><span>Pyro<em>✦</em></span><span>Live Fan Rooms<em>✦</em></span><span>7 Venues<em>✦</em></span><span>Pose Mirror<em>✦</em></span><span>DJ Sets<em>✦</em></span><span>Vocals<em>✦</em></span><span>Guitar Riffs<em>✦</em></span><span>Piano Nights<em>✦</em></span><span>Stand-Up<em>✦</em></span><span>Rekordbox Sync<em>✦</em></span><span>DDJ-FLX4<em>✦</em></span><span>Cryo Jets<em>✦</em></span><span>Pyro<em>✦</em></span><span>Live Fan Rooms<em>✦</em></span><span>7 Venues<em>✦</em></span><span>Pose Mirror<em>✦</em></span></div></div>
+
+      <!-- WATCH & PLAY INTERACTIVE DEMO -->
+      <section id="demo">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="section-kicker">Interactive Stage Preview</span>
+            <h2>Watch Demo. Play It Live.</h2>
+            <p>
+              Hit <strong>Play Demo</strong> below to hear the built-in 124 BPM groove and see how
+              the crowd, equalizer wall, lasers, and drop FX react—or launch the full 3D WebGL stage.
+            </p>
+          </div>
+
+          <div class="demo-shell">
+            <div class="demo-topbar">
+              <div class="demo-status-row">
+                <span class="demo-chip" id="demo-state-chip">PREVIEW READY · 124 BPM</span>
+                <span class="demo-chip" id="demo-venue-chip">Venue: Neon Club</span>
+                <span class="demo-chip" id="demo-hype-chip">Crowd Hype: 74%</span>
+              </div>
+              <a href="/?demo=1" class="btn btn-glass" style="padding: 7px 14px; font-size: 12px;">
+                Open Full 3D Stage →
+              </a>
+            </div>
+
+            <div class="demo-canvas-wrap">
+              <canvas id="demo-stage-canvas" aria-label="Interactive FrontRow Stage Demo"></canvas>
+            </div>
+
+            <div class="demo-controls-bar">
+              <div class="demo-btn-group">
+                <button type="button" class="btn btn-gold" id="demo-play-btn">▶ Play Demo</button>
+                <button type="button" class="btn btn-glass" id="demo-drop-btn">⚡ Trigger Drop FX</button>
+                <button type="button" class="btn btn-glass" id="demo-venue-btn">✦ Switch Venue</button>
+              </div>
+              <a href="/?demo=1" class="btn btn-gold">Play Live in 3D Stage →</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PERFORMER OFFERINGS -->
+      <section id="performers">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="section-kicker">One Stage · Five Art Forms</span>
+            <h2>Tailored for Every Live Performer</h2>
+            <p>
+              Pick your setup before you step out—your 3D stage gear, lighting, crowd behavior, and
+              audio intelligence adapt automatically.
+            </p>
+          </div>
+
+          <div class="mode-tabs" role="tablist" aria-label="Performer Modes">
+            <button type="button" class="mode-tab is-active" data-mode="dj">DJ Booth</button>
+            <button type="button" class="mode-tab" data-mode="vocal">Singer / Vocals</button>
+            <button type="button" class="mode-tab" data-mode="guitar">Guitar &amp; Band</button>
+            <button type="button" class="mode-tab" data-mode="piano">Piano &amp; Lounge</button>
+            <button type="button" class="mode-tab" data-mode="standup">Stand-Up &amp; Poetry</button>
+          </div>
+
+          <div class="mode-panel" id="mode-panel"></div>
+        </div>
+      </section>
+
+      <!-- CORE FEATURES -->
+      <section id="features">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="section-kicker">Platform Capabilities</span>
+            <h2>Everything You Need to Rehearse, Perform &amp; Stream</h2>
+            <p>
+              Real-time Web Audio DSP, Three.js visuals, MediaPipe pose AI, Web MIDI, and WebRTC
+              multiplayer—running directly in your browser.
+            </p>
+          </div>
+
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"/></svg>
+              </div>
+              <h3>AI-Reactive 3D Crowd</h3>
+              <p>
+                Up to 220 animated fans sway to acoustic ballads, raise phone flashlights, bounce on
+                the beat, and erupt on drops—tuned via Festival, Standard, or Tough Crowd difficulty.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+              </div>
+              <h3>Dual Decks &amp; Rekordbox MIDI</h3>
+              <p>
+                Mix right in-browser with 3-band EQ, filters, vinyl scratch &amp; FX pads—or enable
+                Rekordbox Sync + USB MIDI (DDJ-FLX4 preset) to mirror your physical controller live.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+              </div>
+              <h3>Webcam Motion Mirror</h3>
+              <p>
+                On-device MediaPipe pose tracking maps your torso groove, head nods, and raised
+                hands onto your 3D stage avatar—plus upload a selfie or stage logo onto the LED wall.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
+              <h3>Multiplayer Live Fan Rooms</h3>
+              <p>
+                Share a room code (`FRONTROW-XXXX`) so friends join the crowd with WebRTC live audio,
+                chat, reactions, and custom 3D banners raised above their front-row avatars.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              </div>
+              <h3>Gig Practice Reports</h3>
+              <p>
+                Record your full audio set (`.webm` download) and get an instant post-show scorecard:
+                Duration, Peak Hype, Avg Hype, Avg BPM, Drops Count, Top Key &amp; Hype Timeline.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              </div>
+              <h3>Stage FX, Tuner &amp; Teleprompter</h3>
+              <p>
+                Trigger Cryo Jets, Confetti, Strobes, Cheers, and Pyro Fire (`1–5` keys), check live
+                vocal/instrument pitch, and read scrolling lyrics or DJ cue sheets on stage.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7 VENUES -->
+      <section id="venues">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="section-kicker">7 Interactive Worlds</span>
+            <h2>Pick Your Venue. Set the Mood.</h2>
+            <p>
+              Switch between 7 detailed 3D venues, 5 camera views (Stage POV, Crowd Cam, Side Stage,
+              Drone, Free Orbit), and 5 HUD palettes including Midnight Gold.
+            </p>
+          </div>
+
+          <div class="venues-grid">
+            <div class="venue-card">
+              <div class="venue-swatch" style="background: linear-gradient(90deg, #00f0ff, #ff2e93)"></div>
+              <strong>FrontRow Arena</strong>
+              <span>Fantasy mainstage arches, crystal wings &amp; fireworks</span>
+            </div>
+            <div class="venue-card">
+              <div class="venue-swatch" style="background: linear-gradient(90deg, #ff6b35, #ffd166)"></div>
+              <strong>Beach Party</strong>
+              <span>Animated ocean waves, palm trees &amp; golden sand</span>
+            </div>
+            <div class="venue-card">
+              <div class="venue-swatch" style="background: linear-gradient(90deg, #ff2a85, #fb923c)"></div>
+              <strong>Sundowner Rooftop</strong>
+              <span>Golden-hour city skyline &amp; open-air terrace</span>
+            </div>
+            <div class="venue-card">
+              <div class="venue-swatch" style="background: linear-gradient(90deg, #00f0ff, #8b5cf6)"></div>
+              <strong>Neon Club</strong>
+              <span>Mirror ball, club trusses &amp; laser rig</span>
+            </div>
+            <div class="venue-card">
+              <div class="venue-swatch" style="background: linear-gradient(90deg, #f59e0b, #fde68a)"></div>
+              <strong>Jazz Lounge</strong>
+              <span>Warm wood stage, candlelight &amp; intimate crowd</span>
+            </div>
+            <div class="venue-card">
+              <div class="venue-swatch" style="background: linear-gradient(90deg, #ff2244, #ff8800)"></div>
+              <strong>360° Boiler Room</strong>
+              <span>Packed crowd surrounding you from every angle</span>
+            </div>
+            <div class="venue-card">
+              <div class="venue-swatch" style="background: linear-gradient(90deg, #fde68a, #38bdf8)"></div>
+              <strong>Theater Auditorium</strong>
+              <span>Dark seated hall &amp; spotlight focused on you</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WHY FRONTROW -->
+      <section>
+        <div class="wrap">
+          <div class="section-head">
+            <span class="section-kicker">Why Performers Switch</span>
+            <h2>Built for Stage Presence—Not Static Rooms</h2>
+          </div>
+
+          <div class="compare-grid">
+            <div class="compare-card">
+              <h3>Practicing Alone or Flat Streams</h3>
+              <ul class="check-list">
+                <li><span>✕</span><span>Staring at a blank wall kills live energy and pacing.</span></li>
+                <li><span>✕</span><span>Standard webcam calls have zero crowd feedback or stage lighting.</span></li>
+                <li><span>✕</span><span>No drop telemetry, hype curve, or automated stand-up timing cues.</span></li>
+                <li><span>✕</span><span>Fans only watch passively in a tiny chat sidebar.</span></li>
+              </ul>
+            </div>
+
+            <div class="compare-card is-hero">
+              <h3>Performing on FrontRow</h3>
+              <ul class="check-list">
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Real-time 3D crowd reacts to your bass, melody, punchlines &amp; hands-up energy.</span>
+                </li>
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Full DJ dual-deck console OR silent Rekordbox / DDJ-FLX4 controller mirroring.</span>
+                </li>
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Downloadable gig recordings + Peak Hype &amp; BPM analytics after every set.</span>
+                </li>
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Invite friends into your Live Room to cheer, chat &amp; hold up 3D crowd banners.</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- OFFERING / FREE ACCESS -->
+      <section id="offering">
+        <div class="wrap">
+          <div class="offering-box">
+            <div>
+              <span class="price-badge">Instant Browser Access</span>
+              <p class="price-big">$0 <small>/ Free to Perform &amp; Host</small></p>
+              <p style="color: var(--muted); margin: 0 0 20px;">
+                Open FrontRow in Chrome, Edge, or mobile browser, claim your quick Backstage Pass,
+                and step straight onto the stage in seconds.
+              </p>
+              <a href="/" class="btn btn-gold">Claim Your Stage Pass &amp; Go Live →</a>
+            </div>
+
+            <ul class="check-list" style="margin: 0">
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>All 5 Performance Setups (DJ, Singer, Guitar, Piano, Stand-Up)</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>All 7 3D Venues + Cryo, Confetti, Strobe &amp; Pyro FX</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Dual-Deck DJ Mixer + Web MIDI &amp; Rekordbox Sync</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Webcam Pose Mirror, Custom Avatar &amp; Stage Logo</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Unlimited Multiplayer Live Rooms &amp; Gig Practice Reports</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section id="faq">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="section-kicker">Questions</span>
+            <h2>Quick Answers Before You Go Live</h2>
+          </div>
+
+          <div class="faq-list">
+            <div class="faq-item is-open">
+              <button type="button" class="faq-q">
+                <span>Do I need to install any software or plugins?</span>
+                <span class="faq-plus">+</span>
+              </button>
+              <div class="faq-a"><div>
+                No. FrontRow runs 100% in your browser using WebGL (Three.js), Web Audio API,
+                on-device MediaPipe WASM pose tracking, Web MIDI, and WebRTC.</div>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-q">
+                <span>Can I use FrontRow with Rekordbox or my Pioneer DDJ-FLX4?</span>
+                <span class="faq-plus">+</span>
+              </button>
+              <div class="faq-a"><div>
+                Yes. Choose <strong>DJ</strong> on the setup screen and click
+                <strong>Play with Rekordbox / Serato &amp; Controller</strong>. FrontRow includes a
+                built-in DDJ-FLX4 / DDJ-400 MIDI preset and silent external MIDI mirror mode so
+                your physical platters and faders animate the 3D booth while Rekordbox audio drives
+                the crowd.</div>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-q">
+                <span>How do friends join my Live Room as the audience?</span>
+                <span class="faq-plus">+</span>
+              </button>
+              <div class="faq-a"><div>
+                Open <strong>Live Room</strong>, enter your Show Title and Genre, and click
+                <strong>Create Room &amp; Go Live</strong>. Copy the invite link and send it to
+                friends—they enter their crowd details, hear your live stream, chat, cheer, and
+                raise custom 3D banners in the front row.</div>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-q">
+                <span>Does it work if I just want to sing, play guitar, or test stand-up?</span>
+                <span class="faq-plus">+</span>
+              </button>
+              <div class="faq-a"><div>
+                Yes. Pick <strong>Singer / Vocals</strong>, <strong>Guitar</strong>,
+                <strong>Piano / Keys</strong>, or <strong>Stand-Up</strong>, then click
+                <strong>Mic Live</strong> (or <strong>Watch Demo</strong> first). Singers and
+                guitarists get a live pitch &amp; key tuner plus scrolling teleprompter, while
+                comics get automatic punchline laugh detection.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FINAL CTA -->
+      <section>
+        <div class="wrap">
+          <div class="final-cta">
+            <canvas class="confetti-canvas" id="confetti" aria-hidden="true"></canvas>
+            <h2>Your Crowd Is Waiting.</h2>
+            <p>
+              Step onto the FrontRow stage in under 15 seconds—whether you're mixing a club set,
+              warming up vocals, or hosting friends live.
+            </p>
+            <a href="/" class="btn btn-gold" style="padding: 15px 28px; font-size: 16px;">
+              Launch FrontRow Free →
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        FRONTROW — Perform Live. Pack the Room. · Built for DJs, Musicians &amp; Live Creators.
+      </div>
+    </footer>
+
+    <script>
+      const MODES = {
+        dj: {
+          title: 'DJ Booth & Club Mixing',
+          desc: 'Spin directly on FrontRow’s playable Dual-Deck Console or mirror your physical Pioneer/AlphaTheta controller alongside Rekordbox or Serato.',
+          bullets: [
+            'Playable Deck A & Deck B with 3-band EQ, LPF/HPF filter, tempo pitch, cue & crossfader',
+            'Interactive 3D vinyl platters you can scratch + 4 FX pads (Riser, Roll, Airhorn, Brake)',
+            'Built-in DDJ-FLX4 / DDJ-400 MIDI preset + Rekordbox Sync external mirror mode',
+            'Automatic buildup & euphoric drop detection firing lasers, cryo & crowd eruptions',
+          ],
+          pills: ['Built-In Dual Decks', 'DDJ-FLX4 MIDI', 'Rekordbox Sync', 'Drop Detector'],
+          highlight:
+            'Pro tip: Select "Play with Rekordbox / Serato & Controller" on setup to mirror your hardware live without double audio.',
+        },
+        vocal: {
+          title: 'Singer & Vocalist Stage',
+          desc: 'Step up to a glowing chrome condenser mic with real-time pitch & musical key detection, scrolling lyrics, and a spotlight halo.',
+          bullets: [
+            'Live Mic input with real-time Note, Cents offset & Key estimation tuner',
+            'Soothing ballad detection prompts the crowd to lift glowing phone flashlights',
+            'Scrolling Stage Teleprompter with built-in vocal warmup & ballad templates',
+            'Record your rehearsal and review Peak Hype, Top Key & audio playback',
+          ],
+          pills: ['Mic Live', 'Pitch & Key Tuner', 'Lyrics Monitor', 'Phone Light Mode'],
+          highlight:
+            'Built for vocalists practicing pitch accuracy, stage presence, and live set pacing.',
+        },
+        guitar: {
+          title: 'Guitar & Live Band Rig',
+          desc: 'Plug in your guitar audio interface or mic up your amp in front of tube stacks, glowing pedalboards, and an animated drum backline.',
+          bullets: [
+            'Audio interface & mic support with adjustable input gain & optional monitoring',
+            'Live chord/riff key detection + 12-Bar Blues & custom chord sheet prompter',
+            'Rock energy detection gets the front row headbanging to riffs & solos',
+            'Instant Cryo, Fire, Strobe & Cheer FX triggered from keyboard hotkeys 1–5',
+          ],
+          pills: ['Guitar Audio In', 'Amp & Pedals 3D', 'Chord Prompter', 'Rock Detection'],
+          highlight:
+            'Turn solo bedroom riffing into a full rock club soundcheck with real-time crowd dynamics.',
+        },
+        piano: {
+          title: 'Piano & Lounge Performance',
+          desc: 'Perform at an illuminated 3D grand piano with beat-reactive keys, warm lounge lighting, and an attentive seated or swaying audience.',
+          bullets: [
+            '3D stage grand piano with audio-reactive key animation',
+            'Warm Jazz Lounge & Theater Auditorium venue lighting presets',
+            'Real-time harmonic key estimation & gentle crowd sway dynamics',
+            'Share a Live Room link for an intimate private listening session',
+          ],
+          pills: ['Grand Keys 3D', 'Jazz Lounge', 'Key Detection', 'Intimate Room'],
+          highlight:
+            'Ideal for acoustic sets, late-night songwriting sessions, and intimate fan showcases.',
+        },
+        standup: {
+          title: 'Stand-Up Comedy & Spoken Word',
+          desc: 'Take the mic on a brick comedy club stage or dark Theater Auditorium with automated punchline & comedic pause laugh detection.',
+          bullets: [
+            'StandupLaughDetector reads setup cadence, vocal punch & pause timing',
+            'Automatic Chuckle, Laugh & Roar crowd waves + manual Applause / Laugh cues',
+            'Scrolling setlist / bit notes monitor discreetly docked above your controls',
+            'Audience members can react with 😂, 👏, 🥳 & custom 3D crowd banners',
+          ],
+          pills: ['Auto-Laugh AI', 'Comedy Auditorium', 'Bit Prompter', 'Live Audience'],
+          highlight:
+            'Test new five-minute sets, punch-up timing, and crowd work before stepping on a real stage.',
+        },
+      };
+
+      const panel = document.getElementById('mode-panel');
+      const tabs = document.querySelectorAll('.mode-tab');
+
+      function renderMode(key) {
+        const m = MODES[key] || MODES.dj;
+        panel.innerHTML = `
+          <div>
+            <h3>${m.title}</h3>
+            <p>${m.desc}</p>
+            <ul class="check-list">
+              ${m.bullets
+                .map(
+                  (b) => `<li>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span>${b}</span>
+                  </li>`,
+                )
+                .join('')}
+            </ul>
+            <a href="/" class="btn btn-gold">Try ${m.title.split('&')[0].trim()} Free →</a>
+          </div>
+          <div class="mode-spec-card">
+            <div>
+              <div style="font-size:11px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">
+                Included in This Mode
+              </div>
+              <div class="spec-pill-row">
+                ${m.pills.map((p) => `<span class="spec-pill">${p}</span>`).join('')}
+              </div>
+            </div>
+            <div class="spec-highlight">${m.highlight}</div>
+          </div>
+        `;
+      }
+
+      tabs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          tabs.forEach((t) => t.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          renderMode(btn.dataset.mode);
+        });
+      });
+
+      renderMode('dj');
+
+      document.querySelectorAll('.faq-q').forEach((q) => {
+        q.addEventListener('click', () => {
+          q.parentElement.classList.toggle('is-open');
+        });
+      });
+
+      /* ================= ANIMATION ENGINE ================= */
+      (() => {
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const fine = matchMedia('(pointer: fine)').matches;
+
+        // Stagger-animate mode panel on every render
+        const animatePanel = () => {
+          const left = panel.firstElementChild;
+          if (!left) return;
+          left.classList.add('anim-in');
+          [...left.children].forEach((el, i) => (el.style.animationDelay = i * 0.07 + 's'));
+          left.querySelectorAll('li').forEach((el, i) => (el.style.animationDelay = 0.2 + i * 0.07 + 's'));
+          panel.querySelectorAll('.spec-pill').forEach((el, i) => (el.style.animationDelay = 0.25 + i * 0.08 + 's'));
+        };
+        tabs.forEach((btn) => btn.addEventListener('click', animatePanel));
+        animatePanel();
+
+        // Nav state
+        const navOuter = document.querySelector('.nav-outer');
+        const onScroll = () => navOuter.classList.toggle('is-scrolled', scrollY > 20);
+        addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+
+        // Scroll reveal with stagger
+        const groups = [
+          '.section-head', '.mode-tabs', '.mode-panel', '.feature-card', '.venue-card',
+          '.compare-card', '.offering-box', '.faq-item', '.final-cta',
+        ];
+        const io = new IntersectionObserver(
+          (entries) => entries.forEach((e) => {
+            if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+          }),
+          { threshold: 0.12, rootMargin: '0px 0px -40px 0px' },
+        );
+        groups.forEach((sel) => {
+          document.querySelectorAll(sel).forEach((el, i) => {
+            el.classList.add('reveal');
+            el.style.setProperty('--d', (i % 6) * 0.08 + 's');
+            io.observe(el);
+          });
+        });
+
+        if (reduce) return;
+
+        // Cursor glow + card spotlight + tilt
+        const glow = document.querySelector('.cursor-glow');
+        if (fine) {
+          addEventListener('pointermove', (e) => {
+            glow.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+          }, { passive: true });
+          document.querySelectorAll('.feature-card, .venue-card, .compare-card').forEach((c) => {
+            c.addEventListener('pointermove', (e) => {
+              const r = c.getBoundingClientRect();
+              c.style.setProperty('--mx', e.clientX - r.left + 'px');
+              c.style.setProperty('--my', e.clientY - r.top + 'px');
+            });
+          });
+          const tilt = (el, max) => {
+            el.addEventListener('pointermove', (e) => {
+              const r = el.getBoundingClientRect();
+              const x = (e.clientX - r.left) / r.width - 0.5;
+              const y = (e.clientY - r.top) / r.height - 0.5;
+              el.style.transform = `perspective(900px) rotateY(${x * max}deg) rotateX(${-y * max}deg) translateY(-3px)`;
+            });
+            el.addEventListener('pointerleave', () => (el.style.transform = ''));
+          };
+          const card = document.querySelector('.hero-stage-card');
+          card.addEventListener('animationend', () => { card.style.opacity = 1; card.style.animation = 'none'; tilt(card, 10); }, { once: true });
+          document.querySelectorAll('.feature-card').forEach((c) => tilt(c, 8));
+        }
+
+        // EQ bars on hero image
+        const eq = document.getElementById('eq-bars');
+        const N = innerWidth < 680 ? 24 : 40;
+        const bars = Array.from({ length: N }, () => eq.appendChild(document.createElement('span')));
+
+        // Live telemetry
+        const tHype = document.getElementById('t-hype');
+        const tMeter = document.getElementById('t-meter');
+        const tBpm = document.getElementById('t-bpm');
+        const tRig = document.getElementById('t-rig');
+        const moods = [[0, 'WARMING UP'], [55, 'GROOVING'], [75, 'HANDS UP'], [90, 'EUPHORIC DROP']];
+        const keys = ['A Minor', 'F# Minor', 'C Major', 'D Minor'];
+        const rigs = ['Cryo · Lasers · Pyro', 'Strobes · Confetti', 'Lasers · Haze', 'Pyro · Cryo · Cheers'];
+        let hype = 96, bpm = 124, tick = 0;
+        setInterval(() => {
+          tick++;
+          hype = Math.max(48, Math.min(99, hype + (Math.random() - 0.45) * 12));
+          const h = Math.round(hype);
+          const mood = moods.filter(([t]) => h >= t).pop()[1];
+          tHype.textContent = `${h}% · ${mood}`;
+          tHype.style.color = h > 88 ? '#ff8be6' : '';
+          tMeter.style.width = h + '%';
+          if (tick % 4 === 0) { bpm = 120 + Math.round(Math.random() * 8); tBpm.textContent = `${bpm} BPM · ${keys[(tick / 4) % keys.length]}`; }
+          if (tick % 5 === 0) tRig.textContent = rigs[(tick / 5) % rigs.length];
+        }, 900);
+
+        // Background: drifting light particles + sweeping lasers
+        const cv = document.getElementById('fx-bg');
+        const ctx = cv.getContext('2d');
+        let W, H, dpr;
+        const resize = () => {
+          dpr = Math.min(devicePixelRatio || 1, 2);
+          W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr;
+        };
+        resize(); addEventListener('resize', resize);
+        const colors = ['245,196,81', '255,43,214', '0,240,255', '255,244,214'];
+        const P = Array.from({ length: innerWidth < 680 ? 40 : 90 }, () => ({
+          x: Math.random(), y: Math.random(), r: Math.random() * 1.8 + 0.4,
+          vy: Math.random() * 0.00025 + 0.00008, vx: (Math.random() - 0.5) * 0.0001,
+          c: colors[(Math.random() * colors.length) | 0], tw: Math.random() * 6.28,
+        }));
+
+        let visible = true;
+        document.addEventListener('visibilitychange', () => (visible = !document.hidden));
+        const heroEl = document.querySelector('.hero');
+        let heroVisible = true;
+        new IntersectionObserver(([e]) => (heroVisible = e.isIntersecting)).observe(heroEl);
+
+        let t0 = performance.now();
+        const frame = (now) => {
+          requestAnimationFrame(frame);
+          if (!visible) return;
+          const t = (now - t0) / 1000;
+          ctx.clearRect(0, 0, W, H);
+
+          // lasers
+          ctx.globalCompositeOperation = 'lighter';
+          const beams = [
+            [0.1, '0,240,255', 0.7], [0.9, '255,43,214', 0.55], [0.5, '245,196,81', 0.4],
+          ];
+          beams.forEach(([ox, c, sp], i) => {
+            const a = Math.PI / 2 + Math.sin(t * sp + i * 2) * 0.55;
+            const x0 = ox * W, y0 = -20;
+            const len = H * 1.6;
+            const x1 = x0 + Math.cos(a) * len, y1 = y0 + Math.sin(a) * len;
+            const g = ctx.createLinearGradient(x0, y0, x1, y1);
+            g.addColorStop(0, `rgba(${c},0.22)`); g.addColorStop(0.6, `rgba(${c},0.03)`); g.addColorStop(1, `rgba(${c},0)`);
+            ctx.strokeStyle = g; ctx.lineWidth = 2 * dpr;
+            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+            ctx.lineWidth = 14 * dpr; ctx.globalAlpha = 0.25; ctx.stroke(); ctx.globalAlpha = 1;
+          });
+
+          // particles
+          P.forEach((p) => {
+            p.y -= p.vy; p.x += p.vx + Math.sin(t + p.tw) * 0.00005;
+            if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
+            const a = 0.35 + Math.sin(t * 2 + p.tw) * 0.3;
+            ctx.fillStyle = `rgba(${p.c},${a})`;
+            ctx.beginPath(); ctx.arc(p.x * W, p.y * H, p.r * dpr, 0, 6.283); ctx.fill();
+          });
+          ctx.globalCompositeOperation = 'source-over';
+
+          // EQ bars (only when hero visible)
+          if (heroVisible) {
+            const beat = Math.pow(Math.max(0, Math.sin(t * Math.PI * (bpm / 60))), 6);
+            bars.forEach((b, i) => {
+              const f = i / N;
+              const v = 0.15 + 0.5 * Math.abs(Math.sin(t * 3 + i * 0.5)) * (1 - f * 0.5) + beat * 0.4 * (1 - f) + Math.random() * 0.08;
+              b.style.transform = `scaleY(${Math.min(1, v).toFixed(3)})`;
+            });
+          }
+        };
+        requestAnimationFrame(frame);
+
+        // Confetti burst on final CTA when it scrolls into view / hover
+        const cc = document.getElementById('confetti');
+        const cx = cc.getContext('2d');
+        let pieces = [], running = false;
+        const burst = () => {
+          const r = cc.getBoundingClientRect();
+          cc.width = r.width; cc.height = r.height;
+          for (let i = 0; i < 120; i++) {
+            pieces.push({
+              x: r.width / 2, y: r.height * 0.75,
+              vx: (Math.random() - 0.5) * 12, vy: -Math.random() * 12 - 4,
+              s: Math.random() * 6 + 3, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3,
+              c: ['#f5c451', '#ff2bd6', '#00f0ff', '#fff4d6', '#34d399'][(Math.random() * 5) | 0], life: 1,
+            });
+          }
+          if (!running) { running = true; requestAnimationFrame(step); }
+        };
+        const step = () => {
+          cx.clearRect(0, 0, cc.width, cc.height);
+          pieces.forEach((p) => {
+            p.vy += 0.28; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life -= 0.008;
+            cx.save(); cx.globalAlpha = Math.max(0, p.life); cx.translate(p.x, p.y); cx.rotate(p.rot);
+            cx.fillStyle = p.c; cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); cx.restore();
+          });
+          pieces = pieces.filter((p) => p.life > 0 && p.y < cc.height + 20);
+          if (pieces.length) requestAnimationFrame(step); else { running = false; cx.clearRect(0, 0, cc.width, cc.height); }
+        };
+        const finalCta = document.querySelector('.final-cta');
+        new IntersectionObserver(([e], o) => { if (e.isIntersecting) { setTimeout(burst, 400); o.disconnect(); } }, { threshold: 0.5 }).observe(finalCta);
+        finalCta.querySelector('.btn').addEventListener('pointerenter', burst);
+
+        /* ================= INTERACTIVE WATCH & PLAY DEMO PLAYER ================= */
+        const demoCanvas = document.getElementById('demo-stage-canvas');
+        const demoPlayBtn = document.getElementById('demo-play-btn');
+        const demoDropBtn = document.getElementById('demo-drop-btn');
+        const demoVenueBtn = document.getElementById('demo-venue-btn');
+        const demoStateChip = document.getElementById('demo-state-chip');
+        const demoVenueChip = document.getElementById('demo-venue-chip');
+        const demoHypeChip = document.getElementById('demo-hype-chip');
+        const heroPlayOverlay = document.getElementById('hero-play-overlay');
+        const heroWatchDemo = document.getElementById('hero-watch-demo');
+
+        if (demoCanvas) {
+          const dctx = demoCanvas.getContext('2d');
+          const VENUES = [
+            { name: 'Neon Club', bgTop: '#080614', bgBot: '#180c2c', p1: '#00f0ff', p2: '#ff2bd6', p3: '#f5c451' },
+            { name: 'FrontRow Arena', bgTop: '#0b0a1c', bgBot: '#271244', p1: '#f5c451', p2: '#ff2e93', p3: '#38bdf8' },
+            { name: 'Sundowner Rooftop', bgTop: '#1c0b1e', bgBot: '#431407', p1: '#fb923c', p2: '#ff2a85', p3: '#fde68a' },
+          ];
+          let vIdx = 0;
+          let demoPlaying = false;
+          let dropImpulse = 0;
+          let beatPulse = 0;
+          let demoHype = 74;
+          let stepTimer = null;
+          let audioCtx = null;
+          let stepIdx = 0;
+          const crowdPeople = Array.from({ length: 34 }, (_, i) => ({
+            x: (i + 0.5) / 34,
+            h: 0.14 + (i % 5) * 0.015,
+            phase: i * 0.7,
+            hasGlow: i % 2 === 0,
+          }));
+          const dropSparkles = [];
+
+          const sizeDemo = () => {
+            const rect = demoCanvas.getBoundingClientRect();
+            const ratio = Math.min(devicePixelRatio || 1, 2);
+            demoCanvas.width = Math.max(320, Math.floor(rect.width * ratio));
+            demoCanvas.height = Math.max(180, Math.floor(rect.height * ratio));
+          };
+          sizeDemo();
+          addEventListener('resize', sizeDemo);
+
+          const triggerStepAudio = () => {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const isQuarter = stepIdx % 4 === 0;
+            const isOffbeat = stepIdx % 4 === 2;
+
+            if (isQuarter) {
+              beatPulse = 1.0;
+              const osc = audioCtx.createOscillator();
+              const gain = audioCtx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(128, now);
+              osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+              gain.gain.setValueAtTime(0.32, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+              osc.connect(gain).connect(audioCtx.destination);
+              osc.start(now);
+              osc.stop(now + 0.19);
+            }
+
+            if (isOffbeat) {
+              const osc = audioCtx.createOscillator();
+              const gain = audioCtx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(stepIdx % 8 === 2 ? 110 : 130.8, now);
+              gain.gain.setValueAtTime(0.11, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+              osc.connect(gain).connect(audioCtx.destination);
+              osc.start(now);
+              osc.stop(now + 0.13);
+            }
+
+            if (stepIdx % 2 === 1) {
+              const osc = audioCtx.createOscillator();
+              const gain = audioCtx.createGain();
+              osc.type = 'square';
+              osc.frequency.setValueAtTime(5200, now);
+              gain.gain.setValueAtTime(0.025, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+              osc.connect(gain).connect(audioCtx.destination);
+              osc.start(now);
+              osc.stop(now + 0.04);
+            }
+
+            if (stepIdx % 8 === 0) {
+              const notes = [220, 261.63, 329.63];
+              notes.forEach((f) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(f, now);
+                gain.gain.setValueAtTime(0.022, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                osc.connect(gain).connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.24);
+              });
+            }
+            stepIdx = (stepIdx + 1) % 16;
+          };
+
+          const startDemo = () => {
+            if (!audioCtx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+              void audioCtx.resume();
+            }
+            demoPlaying = true;
+            demoPlayBtn.textContent = '❚❚ Pause Demo';
+            demoStateChip.textContent = 'LIVE AUDIO ON · 124 BPM';
+            demoStateChip.classList.add('is-playing');
+            if (!stepTimer) {
+              triggerStepAudio();
+              stepTimer = setInterval(triggerStepAudio, 121);
+            }
+          };
+
+          const stopDemo = () => {
+            demoPlaying = false;
+            demoPlayBtn.textContent = '▶ Play Demo';
+            demoStateChip.textContent = 'PREVIEW PAUSED · 124 BPM';
+            demoStateChip.classList.remove('is-playing');
+            if (stepTimer) {
+              clearInterval(stepTimer);
+              stepTimer = null;
+            }
+          };
+
+          const triggerDemoDrop = () => {
+            dropImpulse = 1.0;
+            demoHype = 99;
+            if (!demoPlaying) startDemo();
+            const w = demoCanvas.width;
+            const h = demoCanvas.height;
+            const v = VENUES[vIdx];
+            for (let i = 0; i < 42; i++) {
+              dropSparkles.push({
+                x: w * (0.2 + Math.random() * 0.6),
+                y: h * 0.68,
+                vx: (Math.random() - 0.5) * (w * 0.012),
+                vy: -(h * 0.012) - Math.random() * (h * 0.016),
+                c: [v.p1, v.p2, v.p3, '#ffffff'][i % 4],
+                life: 1,
+              });
+            }
+          };
+
+          demoPlayBtn.addEventListener('click', () => (demoPlaying ? stopDemo() : startDemo()));
+          demoDropBtn.addEventListener('click', triggerDemoDrop);
+          demoVenueBtn.addEventListener('click', () => {
+            vIdx = (vIdx + 1) % VENUES.length;
+            demoVenueChip.textContent = 'Venue: ' + VENUES[vIdx].name;
+          });
+          if (heroPlayOverlay) {
+            heroPlayOverlay.addEventListener('click', () => {
+              document.getElementById('demo').scrollIntoView({ behavior: 'smooth' });
+              startDemo();
+            });
+          }
+          if (heroWatchDemo) {
+            heroWatchDemo.addEventListener('click', () => startDemo());
+          }
+
+          let demoVisible = true;
+          new IntersectionObserver(([e]) => (demoVisible = e.isIntersecting)).observe(demoCanvas);
+
+          const renderDemo = (now) => {
+            requestAnimationFrame(renderDemo);
+            if (!visible || !demoVisible) return;
+            const t = now / 1000;
+            const w = demoCanvas.width;
+            const h = demoCanvas.height;
+            const v = VENUES[vIdx];
+
+            beatPulse = Math.max(0, beatPulse - 0.055);
+            dropImpulse = Math.max(0, dropImpulse - 0.016);
+            if (demoPlaying) {
+              demoHype = Math.min(99, demoHype + (dropImpulse > 0.2 ? 0.35 : 0.04));
+            } else {
+              demoHype = Math.max(62, demoHype - 0.08);
+            }
+            const autoBeat = demoPlaying ? beatPulse : Math.pow(Math.max(0, Math.sin(t * 2.1)), 4) * 0.45;
+            demoHypeChip.textContent = `Crowd Hype: ${Math.round(demoHype)}%${dropImpulse > 0.25 ? ' · DROP!' : ''}`;
+
+            // Sky / Hall backdrop
+            const bg = dctx.createLinearGradient(0, 0, 0, h);
+            bg.addColorStop(0, v.bgTop);
+            bg.addColorStop(1, v.bgBot);
+            dctx.fillStyle = bg;
+            dctx.fillRect(0, 0, w, h);
+
+            // Sweeping stage spotlights & lasers
+            dctx.save();
+            dctx.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 4; i++) {
+              const ox = w * (0.15 + i * 0.23);
+              const ang = Math.PI / 2 + Math.sin(t * (1.2 + i * 0.35) + i) * (0.42 + autoBeat * 0.15);
+              const spread = w * (0.06 + dropImpulse * 0.04);
+              const tx = ox + Math.cos(ang) * h * 1.1;
+              const ty = h * 0.92;
+              const grad = dctx.createLinearGradient(ox, 0, tx, ty);
+              const col = i % 2 === 0 ? v.p1 : v.p2;
+              grad.addColorStop(0, col + '66');
+              grad.addColorStop(1, col + '00');
+              dctx.fillStyle = grad;
+              dctx.beginPath();
+              dctx.moveTo(ox, 0);
+              dctx.lineTo(tx - spread, ty);
+              dctx.lineTo(tx + spread, ty);
+              dctx.closePath();
+              dctx.fill();
+            }
+            dctx.restore();
+
+            // LED Equalizer Wall behind DJ Booth
+            const eqCount = 24;
+            const wallW = w * 0.62;
+            const wallX = (w - wallW) * 0.5;
+            const wallBaseY = h * 0.64;
+            const barW = wallW / eqCount;
+            for (let i = 0; i < eqCount; i++) {
+              const norm = i / eqCount;
+              const energy =
+                0.2 +
+                0.55 * Math.abs(Math.sin(t * (demoPlaying ? 5.2 : 2.1) + i * 0.48)) * (1 - norm * 0.3) +
+                autoBeat * 0.42 +
+                dropImpulse * 0.35;
+              const bh = Math.min(h * 0.38, energy * h * 0.34);
+              dctx.fillStyle = i % 3 === 0 ? v.p3 : i % 2 === 0 ? v.p1 : v.p2;
+              dctx.globalAlpha = 0.78;
+              dctx.fillRect(wallX + i * barW + 2, wallBaseY - bh, Math.max(3, barW - 4), bh);
+            }
+            dctx.globalAlpha = 1;
+
+            // Stage & DJ Booth Silhouette + Glowing Turntables
+            dctx.fillStyle = '#07060d';
+            dctx.fillRect(w * 0.36, h * 0.62, w * 0.28, h * 0.16);
+            dctx.strokeStyle = v.p1;
+            dctx.lineWidth = 2;
+            dctx.strokeRect(w * 0.36, h * 0.62, w * 0.28, h * 0.025);
+
+            // Performer silhouette bouncing to beat
+            const djBounce = autoBeat * h * 0.018;
+            dctx.fillStyle = '#040308';
+            dctx.beginPath();
+            dctx.arc(w * 0.5, h * 0.53 - djBounce, h * 0.036, 0, Math.PI * 2);
+            dctx.fill();
+            dctx.fillRect(w * 0.465, h * 0.56 - djBounce, w * 0.07, h * 0.08);
+
+            // Drop cryo/confetti sparkles
+            for (let i = dropSparkles.length - 1; i >= 0; i--) {
+              const s = dropSparkles[i];
+              s.x += s.vx;
+              s.y += s.vy;
+              s.vy += h * 0.00055;
+              s.life -= 0.02;
+              if (s.life <= 0) {
+                dropSparkles.splice(i, 1);
+                continue;
+              }
+              dctx.globalAlpha = s.life;
+              dctx.fillStyle = s.c;
+              dctx.fillRect(s.x, s.y, 6, 6);
+            }
+            dctx.globalAlpha = 1;
+
+            // Cheering Front-Row Crowd Silhouettes
+            dctx.fillStyle = '#050409';
+            dctx.fillRect(0, h * 0.8, w, h * 0.22);
+            crowdPeople.forEach((p, idx) => {
+              const cx = p.x * w;
+              const bounce = Math.abs(Math.sin(t * (demoPlaying ? 6.5 : 2.6) + p.phase)) * h * (0.018 + autoBeat * 0.03 + dropImpulse * 0.04);
+              const cy = h * (0.82 + (idx % 2) * 0.03) - bounce;
+              const r = h * 0.028;
+              dctx.fillStyle = '#07060c';
+              dctx.beginPath();
+              dctx.arc(cx, cy, r, 0, Math.PI * 2);
+              dctx.fill();
+              dctx.fillRect(cx - r * 1.15, cy + r * 0.8, r * 2.3, h * p.h);
+
+              // Raised arms & glowing wristbands
+              if (p.hasGlow || dropImpulse > 0.2) {
+                dctx.strokeStyle = '#07060c';
+                dctx.lineWidth = Math.max(2, w * 0.004);
+                dctx.beginPath();
+                dctx.moveTo(cx - r, cy + r);
+                dctx.lineTo(cx - r * 1.5, cy - r * 1.4);
+                dctx.moveTo(cx + r, cy + r);
+                dctx.lineTo(cx + r * 1.5, cy - r * 1.4);
+                dctx.stroke();
+
+                dctx.fillStyle = idx % 2 === 0 ? v.p1 : v.p2;
+                dctx.beginPath();
+                dctx.arc(cx - r * 1.5, cy - r * 1.4, Math.max(2.5, r * 0.3), 0, Math.PI * 2);
+                dctx.arc(cx + r * 1.5, cy - r * 1.4, Math.max(2.5, r * 0.3), 0, Math.PI * 2);
+                dctx.fill();
+              }
+            });
+          };
+          requestAnimationFrame(renderDemo);
+        }
+      })();
+    </script>
+  </body>
+</html>

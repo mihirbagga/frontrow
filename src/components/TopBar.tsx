@@ -31,6 +31,7 @@ interface TopBarProps {
   audienceOnly?: boolean;
   artistName?: string;
   currentUsername?: string;
+  onOpenAuth?: () => void;
   onLogout?: () => void;
   uiTheme?: UiThemeId;
   onChangeUiTheme?: (id: UiThemeId) => void;
@@ -65,6 +66,7 @@ export const TopBar = memo(function TopBar({
   audienceOnly = false,
   artistName = 'FRONTROW LIVE',
   currentUsername,
+  onOpenAuth,
   onLogout,
   uiTheme,
   onChangeUiTheme,
@@ -211,7 +213,7 @@ export const TopBar = memo(function TopBar({
 
         {uiTheme && onChangeUiTheme && <ThemePicker value={uiTheme} onChange={onChangeUiTheme} />}
 
-        {currentUsername && onLogout && (
+        {currentUsername && onLogout ? (
           <button
             type="button"
             className="glass-btn user-session-pill"
@@ -221,7 +223,16 @@ export const TopBar = memo(function TopBar({
             <span>@{currentUsername}</span>
             <LogOut size={13} />
           </button>
-        )}
+        ) : onOpenAuth ? (
+          <button
+            type="button"
+            className="glass-btn user-session-pill"
+            onClick={onOpenAuth}
+            title="Sign up or sign in to save your Backstage Pass"
+          >
+            <span>Claim Pass</span>
+          </button>
+        ) : null}
 
         <button
           type="button"

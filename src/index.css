@@ -32,8 +32,16 @@ body,
   position: relative;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   user-select: none;
+}
+
+button,
+input,
+select,
+textarea {
+  touch-action: manipulation;
 }
 
 .wiber-canvas-root {
@@ -41,6 +49,11 @@ body,
   inset: 0;
   width: 100%;
   height: 100%;
+  touch-action: none;
+}
+
+.wiber-canvas-root canvas {
+  touch-action: none;
 }
 
 /* Top Studio Bar */
@@ -661,7 +674,9 @@ body,
   place-items: center;
   background: radial-gradient(circle at center, rgba(10, 12, 28, 0.48), rgba(4, 5, 12, 0.84));
   backdrop-filter: blur(4px);
-  padding: 20px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
 }
 
 .onboarding-card {
@@ -3116,6 +3131,19 @@ body,
   color: var(--text);
 }
 
+.demo-launch-float {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 26;
+  width: min(340px, calc(100vw - 32px));
+}
+
+.demo-play-pill {
+  box-shadow: 0 18px 52px rgba(0, 0, 0, 0.7), 0 0 36px rgba(245, 196, 81, 0.35);
+}
+
 .room-details-form {
   margin-top: 12px;
   padding-top: 12px;
@@ -3183,6 +3211,237 @@ body,
 }
 
 @media (max-width: 720px) {
+  .wiber-topbar {
+    top: max(8px, env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+    padding: 7px 10px;
+    gap: 6px;
+    border-radius: 16px;
+  }
+
+  .brand-cluster {
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .brand-logo {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 13px;
+    letter-spacing: 0.1em;
+  }
+
+  .brand-sub {
+    font-size: 9.5px;
+  }
+
+  .stage-summary-pill {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .stage-summary-pill .pill-btn {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    padding: 5px 9px;
+  }
+
+  .telemetry-panel {
+    width: 100%;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .bpm-chip {
+    padding: 4px 8px;
+    gap: 5px;
+  }
+
+  .bpm-value {
+    font-size: 13px;
+  }
+
+  .pitch-chip {
+    min-width: 68px;
+  }
+
+  .hype-meter-wrap {
+    flex: 1 1 130px;
+    min-width: 120px;
+    width: auto;
+  }
+
+  .right-cluster {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .right-cluster .pill-group.compact {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .right-cluster .pill-group.compact::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pill-btn.small {
+    padding: 5px 8px;
+    font-size: 11px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .user-session-pill {
+    padding: 0 8px;
+    height: 30px;
+    font-size: 11px;
+    max-width: 115px;
+  }
+
+  .user-session-pill span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wiber-dock {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    max-width: calc(100vw - 16px);
+  }
+
+  .dock-pill-bar {
+    padding: 4px 6px;
+    gap: 3px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .dock-pill-btn {
+    padding: 6px 9px;
+    font-size: 11px;
+    min-height: 32px;
+  }
+
+  .dock-popover {
+    width: calc(100vw - 16px);
+    max-height: 62dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .dj-console {
+    left: 8px;
+    right: 8px;
+    bottom: calc(58px + env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 190px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px;
+  }
+
+  .vinyl-turntable {
+    width: 64px;
+    height: 64px;
+  }
+
+  .artist-studio-panel {
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: calc(58px + env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 58dvh;
+  }
+
+  .fan-chat-box {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    bottom: calc(58px + env(safe-area-inset-bottom));
+  }
+
+  .teleprompter-monitor {
+    width: calc(100vw - 16px);
+    bottom: calc(58px + env(safe-area-inset-bottom));
+  }
+
+  .webcam-pip {
+    width: 146px;
+    top: auto;
+    left: auto;
+    right: 8px;
+    bottom: calc(58px + env(safe-area-inset-bottom));
+  }
+
+  .crowd-feed {
+    top: auto;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    left: 10px;
+    right: 10px;
+    align-items: center;
+  }
+
+  .onboarding-overlay {
+    align-content: start;
+  }
+
+  .onboarding-card,
+  .onboarding-setup-card,
+  .auth-gate-card {
+    padding: 18px 16px;
+    border-radius: 18px;
+    max-height: none;
+    margin: auto 0;
+  }
+
+  .onboarding-card h1,
+  .onboarding-setup-card h1 {
+    font-size: 20px;
+  }
+
+  .onboarding-card p {
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+
+  .midi-modal-backdrop {
+    padding: 10px;
+  }
+
+  .midi-modal,
+  .gig-report-modal {
+    max-height: 88dvh;
+    padding: 14px;
+    border-radius: 16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .gig-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .room-connect-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .room-code-input {
+    max-width: 100%;
+  }
+
   .auth-secret-row,
   .room-details-grid {
     grid-template-columns: 1fr;
@@ -3202,11 +3461,32 @@ body,
 
   .audience-bar {
     border-radius: 18px;
-    bottom: 10px;
-    padding: 8px 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    max-width: calc(100vw - 16px);
+    padding: 6px 8px;
+    gap: 5px;
+  }
+
+  .audience-action-btn {
+    padding: 6px 10px;
+    font-size: 11px;
   }
 
   .audience-divider {
     display: none;
+  }
+}
+
+@media (max-width: 440px) {
+  .brand-sub {
+    display: none;
+  }
+
+  .setup-instrument-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .hero-btn {
+    padding: 10px 14px;
   }
 }

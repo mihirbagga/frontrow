@@ -51,7 +51,8 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  const safePath = normalize(urlPath === '/' ? '/index.html' : urlPath).replace(/^(\.\.[/\\])+/, '');
+  const mappedPath = urlPath === '/' ? '/index.html' : urlPath === '/landing' ? '/landing.html' : urlPath;
+  const safePath = normalize(mappedPath).replace(/^(\.\.[/\\])+/, '');
   let filePath = join(distDir, safePath);
 
   if (!filePath.startsWith(distDir)) {
