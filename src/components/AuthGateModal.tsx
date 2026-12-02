@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Eye, EyeOff, KeyRound, Music2, Sparkles, UserCheck, UserPlus } from 'lucide-react';
+import { Eye, EyeOff, Music2, Sparkles, UserCheck, UserPlus } from 'lucide-react';
 import {
   loadUsersJson,
   loginWithUsersJson,
@@ -14,7 +14,6 @@ interface AuthGateModalProps {
 
 export function AuthGateModal({ onAuthenticated, inviteRoomCode }: AuthGateModalProps) {
   const [mode, setMode] = useState<'login' | 'signup'>('signup');
-  const [users, setUsers] = useState<FrontRowUser[]>([]);
   const [username, setUsername] = useState('');
   const [favArtist, setFavArtist] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -25,7 +24,6 @@ export function AuthGateModal({ onAuthenticated, inviteRoomCode }: AuthGateModal
     let cancelled = false;
     void loadUsersJson().then((list) => {
       if (cancelled) return;
-      setUsers(list);
       if (list.length > 0) {
         setMode('login');
       }
@@ -46,11 +44,9 @@ export function AuthGateModal({ onAuthenticated, inviteRoomCode }: AuthGateModal
           setError(res.error);
           return;
         }
-        setUsers(res.users);
         onAuthenticated(res.user);
       } else {
         const res = await loginWithUsersJson(username, favArtist);
-        setUsers(res.users);
         if (!res.ok) {
           setError(res.error);
           return;
@@ -181,15 +177,6 @@ export function AuthGateModal({ onAuthenticated, inviteRoomCode }: AuthGateModal
                   : 'Verify Pass & Enter'}
             </span>
           </button>
-        </div>
-
-        <div className="onboarding-tip">
-          <KeyRound size={14} />
-          <span>
-            {users.length > 0
-              ? `${users.length} backstage ${users.length === 1 ? 'pass' : 'passes'} stored in users.json`
-              : 'Your pass is saved directly to users.json'}
-          </span>
         </div>
       </form>
     </div>
