@@ -57,10 +57,10 @@ export function MidiMapperPanel({
           <div className="midi-title-cluster">
             <Usb size={17} />
             <div>
-              <h2>Hardware MIDI Controller &amp; DDJ-FLX4</h2>
+              <h2>Rekordbox / Serato &amp; USB MIDI Controller</h2>
               <p>
-                Plug in your controller via USB, enable MIDI, and use the DDJ-FLX4 preset or
-                click Learn on any control.
+                Plug in your controller via USB (e.g. DDJ-FLX4), enable MIDI, and turn on
+                Rekordbox Sync when playing from external DJ software.
               </p>
             </div>
           </div>
@@ -115,7 +115,7 @@ export function MidiMapperPanel({
               onClick={onToggleExternalSync}
               title="Mute FrontRow's built-in deck tracks while mirroring MIDI to 3D platters/knobs (for playing alongside Rekordbox / Serato)"
             >
-              <span>{externalSync ? 'Rekordbox Sync: ON' : 'Rekordbox Sync: OFF'}</span>
+              <span>{externalSync ? 'Rekordbox / Serato Sync: ON' : 'Rekordbox / Serato Sync: OFF'}</span>
             </button>
           </div>
 

@@ -4,8 +4,10 @@ import type {
   FanReactionType,
   LightThemeId,
   RoomEmoteType,
+  RoomJoinDetails,
   RoomPeer,
   RoomRole,
+  RoomShowDetails,
   RoomSignalStatus,
   RoomState,
   StageFxType,
@@ -20,6 +22,7 @@ export interface StageSyncPayload {
   artistName: string;
   visualsMode: 'visuals' | 'logo';
   stageLogo?: string | null;
+  showDetails?: RoomShowDetails | null;
 }
 
 export type RoomWirePacket =
@@ -119,6 +122,8 @@ export class LiveRoomManager {
   private selfName = 'Live Artist';
   private selfRole: RoomRole = 'host';
   private selfBanner: string | null = null;
+  private selfVibeTag: string | null = null;
+  private showDetails: RoomShowDetails | null = null;
   private roomCode: string | null = null;
 
   private ws: WebSocket | null = null;
@@ -153,6 +158,8 @@ export class LiveRoomManager {
       selfName: this.selfName,
       selfRole: this.selfRole,
       selfBanner: this.selfBanner,
+      selfVibeTag: this.selfVibeTag,
+      showDetails: this.showDetails,
       peers: Array.from(this.peers.values()),
       p2pConnectedCount: autoConnected + manualConnected,
       signalStatus: this.signalStatus,
@@ -175,13 +182,28 @@ export class LiveRoomManager {
     this.emitState();
   }
 
-  public joinRoom(code: string, name: string, role: RoomRole): void {
+  public joinRoom(
+    code: string,
+    name: string,
+    role: RoomRole,
+    options?: {
+      showDetails?: RoomShowDetails | null;
+      joinDetails?: RoomJoinDetails | null;
+    },
+  ): void {
     const cleanCode = code.trim().toUpperCase() || generateRoomCode();
     this.leaveRoom(false);
 
     this.roomCode = cleanCode;
     this.selfName = name.trim() || (role === 'fan' ? 'Audience Fan' : 'Live Artist');
     this.selfRole = role;
+    this.showDetails = options?.showDetails ?? null;
+    this.selfVibeTag = options?.joinDetails?.vibeTag?.trim().slice(0, 28) || null;
+    if (options?.joinDetails?.color) {
+      this.selfColor = options.joinDetails.color;
+    }
+    const initBanner = options?.joinDetails?.initialBanner?.trim().slice(0, 22) || null;
+    this.selfBanner = role === 'fan' ? initBanner : null;
 
     if (typeof BroadcastChannel !== 'undefined') {
       this.channel = new BroadcastChannel(`frontrow-room:${cleanCode}`);
@@ -289,6 +311,8 @@ export class LiveRoomManager {
     this.peers.clear();
     this.roomCode = null;
     this.selfBanner = null;
+    this.selfVibeTag = null;
+    this.showDetails = null;
     if (emit) this.emitState();
   }
 
@@ -723,6 +747,7 @@ export class LiveRoomManager {
         role: this.selfRole,
         color: this.selfColor,
         bannerText: this.selfBanner,
+        vibeTag: this.selfVibeTag,
       },
     });
   }
@@ -798,6 +823,7 @@ export class LiveRoomManager {
           prev.role !== nextPeer.role ||
           prev.color !== nextPeer.color ||
           (prev.bannerText ?? null) !== (nextPeer.bannerText ?? null) ||
+          (prev.vibeTag ?? null) !== (nextPeer.vibeTag ?? null) ||
           prev.transport !== nextPeer.transport;
         if (identityChanged) {
           this.emitState();
@@ -817,6 +843,10 @@ export class LiveRoomManager {
         break;
       }
       case 'stageState':
+        if (packet.payload.showDetails !== undefined) {
+          this.showDetails = packet.payload.showDetails;
+          this.emitState();
+        }
         this.callbacks.onStageState(packet.payload);
         break;
       case 'audioFrame':

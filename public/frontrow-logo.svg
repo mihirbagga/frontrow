@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="fr-rim" x1="8" y1="48" x2="56" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c3aed" />
+      <stop offset="48%" stop-color="#e11d74" />
+      <stop offset="82%" stop-color="#ff2bd6" />
+      <stop offset="100%" stop-color="#ffd1e8" />
+    </linearGradient>
+    <linearGradient id="fr-spot" x1="51" y1="16" x2="32" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff3cc7" stop-opacity="0.72" />
+      <stop offset="55%" stop-color="#db2777" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#581c87" stop-opacity="0.1" />
+    </linearGradient>
+    <linearGradient id="fr-letter" x1="32" y1="20" x2="26" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="60%" stop-color="#ffe4f5" />
+      <stop offset="100%" stop-color="#ff9fe5" />
+    </linearGradient>
+    <linearGradient id="fr-star" x1="43" y1="27" x2="50" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff0c2" />
+      <stop offset="55%" stop-color="#ff99c8" />
+      <stop offset="100%" stop-color="#ff4db8" />
+    </linearGradient>
+    <filter id="fr-glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="0" stdDeviation="2.2" flood-color="#ec4899" flood-opacity="0.65" />
+    </filter>
+    <path
+      id="fr-ticket-shape"
+      d="M 11.5 15 H 52.5 Q 57 15 57 19.5 V 28 A 4 4 0 0 0 57 36 V 44.5 Q 57 49 52.5 49 H 11.5 Q 7 49 7 44.5 V 36 A 4 4 0 0 0 7 28 V 19.5 Q 7 15 11.5 15 Z"
+    />
+    <clipPath id="fr-ticket-clip">
+      <use href="#fr-ticket-shape" />
+    </clipPath>
+  </defs>
+
+  <g transform="rotate(-11 32 32)" filter="url(#fr-glow)">
+    <g clip-path="url(#fr-ticket-clip)">
+      <!-- Obsidian ticket interior -->
+      <rect x="6" y="14" width="52" height="36" fill="#090612" />
+
+      <!-- Diagonal top-right stage spotlight -->
+      <polygon points="48,15 57,15 57,49 20,49" fill="url(#fr-spot)" />
+
+      <!-- Bold slanted "F" -->
+      <path
+        d="M 28.4 20.5 H 42.8 L 40.3 25.6 H 31.2 C 29.7 25.6 28.8 26.3 28.3 27.6 L 27.7 29.3 H 38.4 L 36.1 34.1 H 26 L 22.1 45 H 16.4 L 22.1 27.6 C 23.4 23.3 25.4 20.5 28.4 20.5 Z"
+        fill="url(#fr-letter)"
+      />
+
+      <!-- 4-point stage sparkle -->
+      <path
+        d="M 46.5 27.2 Q 47.1 31.0 50.6 31.6 Q 47.1 32.2 46.5 36.0 Q 45.9 32.2 42.4 31.6 Q 45.9 31.0 46.5 27.2 Z"
+        fill="url(#fr-star)"
+      />
+
+      <!-- Simplified cheering front-row crowd silhouettes -->
+      <g fill="#090612" stroke="#090612" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Raised arms -->
+        <path d="M 13.5 46 L 11.8 42.5 M 16.5 46 L 18.2 42.5" stroke-width="1.3" />
+        <path d="M 25.2 46 L 23.3 41.2 M 28.8 46 L 30.7 41.2" stroke-width="1.4" />
+        <path d="M 35.0 45.5 L 33.1 40.2 M 39.0 45.5 L 40.9 40.2" stroke-width="1.5" />
+        <path d="M 45.8 45.8 L 44.0 40.8 M 49.4 45.8 L 51.2 40.8" stroke-width="1.4" />
+        <!-- Heads & shoulders -->
+        <circle cx="15" cy="43.8" r="1.6" stroke="none" />
+        <circle cx="21" cy="44.8" r="1.5" stroke="none" />
+        <circle cx="27" cy="43.0" r="1.8" stroke="none" />
+        <circle cx="32" cy="44.2" r="1.5" stroke="none" />
+        <circle cx="37" cy="42.4" r="1.9" stroke="none" />
+        <circle cx="42.5" cy="44.0" r="1.5" stroke="none" />
+        <circle cx="47.6" cy="42.8" r="1.8" stroke="none" />
+        <circle cx="52.6" cy="44.5" r="1.5" stroke="none" />
+        <path d="M 6 49 L 6 46 Q 15 44.5 27 44.8 Q 40 44.2 58 45.5 L 58 49 Z" stroke="none" />
+      </g>
+    </g>
+
+    <!-- Neon ticket border -->
+    <use href="#fr-ticket-shape" fill="none" stroke="url(#fr-rim)" stroke-width="2.6" />
+  </g>
+</svg>

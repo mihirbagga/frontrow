@@ -1,9 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Disc3, Drama, Flag, Guitar, Hand, Megaphone, MessageSquare, Mic, Mic2, Piano, Play, Radio, Smile, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { Disc3, Drama, Flag, Guitar, Hand, Megaphone, MessageSquare, Mic, Mic2, Piano, Play, Radio, Smile, Sparkles, Usb, Volume2, VolumeX } from 'lucide-react';
 import { AudioEngine, createEmptyAudioFrame } from './audio/AudioEngine';
 import { SessionRecorder } from './audio/SessionRecorder';
 import { StandupLaughDetector, type LaughTier } from './audio/StandupLaughDetector';
 import { BlingLayer } from './components/BlingLayer';
+import { AuthGateModal } from './components/AuthGateModal';
+import { loadActiveUser, saveActiveUser, type FrontRowUser } from './auth/userStore';
 import { ControlDock } from './components/ControlDock';
 import { CrowdFeed } from './components/CrowdFeed';
 import { FanChatFeed, type FanChatMessage } from './components/FanChatFeed';
@@ -63,6 +65,7 @@ import {
   type MusicMood,
   type PerformerPose,
   type RoomEmoteType,
+  type RoomShowDetails,
   type RoomState,
   type StageFxType,
   type StageSetupId,
@@ -137,6 +140,7 @@ export function App() {
 
   const [sourceMode, setSourceMode] = useState<AudioSourceMode>('groove');
   const [isActive, setIsActive] = useState(false);
+  const [currentUser, setCurrentUser] = useState<FrontRowUser | null>(() => loadActiveUser());
   const [showOnboarding, setShowOnboarding] = useState(true);
   const [zenMode, setZenMode] = useState(false);
   const [uiTheme, setUiTheme] = useState<UiThemeId>(() => loadUiTheme());
@@ -211,13 +215,17 @@ export function App() {
   const [bannerOpen, setBannerOpen] = useState(false);
   const [bannerDraft, setBannerDraft] = useState('DROP IT!');
   const [pendingRoomCode, setPendingRoomCode] = useState<string | null>(null);
+  const [roomShowDetails, setRoomShowDetails] = useState<RoomShowDetails | null>(null);
   const [fanJoinName, setFanJoinName] = useState<string>(() => {
     try {
-      return localStorage.getItem('wiber_fan_name_v1') || '';
+      return localStorage.getItem('wiber_fan_name_v1') || loadActiveUser()?.username || '';
     } catch {
       return '';
     }
   });
+  const [fanJoinVibe, setFanJoinVibe] = useState('Front Row Hype');
+  const [fanJoinColor, setFanJoinColor] = useState('#00f0ff');
+  const [fanJoinBanner, setFanJoinBanner] = useState('');
   const lastAudioBroadcastRef = useRef(0);
   const isApplyingRemoteRef = useRef(false);
 
@@ -363,12 +371,18 @@ export function App() {
       setShowOnboarding(false);
       syncBroadcastStream();
       await refreshDevices();
-      pushReaction('Live audio connected — play or sing!', 'chill');
+      const micMsg =
+        setup === 'vocal'
+          ? 'Mic Live for Singing — sing into your mic & watch the crowd react!'
+          : setup === 'guitar'
+            ? 'Mic Live for Guitar — strum or plug in & pack the room!'
+            : 'Live audio connected — play or sing!';
+      pushReaction(micMsg, 'chill');
     } catch (err) {
       const msg =
         err instanceof Error
           ? err.message
-          : 'Microphone access denied. Check browser permissions or use Jam Groove.';
+          : 'Microphone access denied. Check browser permissions or Watch Demo.';
       setMicError(msg);
       setIsActive(false);
     }
@@ -388,6 +402,25 @@ export function App() {
     syncBroadcastStream();
   };
 
+  const handleWatchDemo = async () => {
+    const demoStyle: GrooveStyle =
+      setup === 'vocal' || setup === 'piano'
+        ? 'lofi'
+        : setup === 'standup'
+          ? 'hiphop'
+          : 'house';
+    setGrooveStyle(demoStyle);
+    await handleStartGroove(demoStyle);
+    setCameraPreset('drone');
+    audioEngine.boostHype(28);
+    if (setup === 'standup') {
+      audioEngine.triggerLaughBurst('laugh', 1.0);
+    } else {
+      audioEngine.triggerCheerBurst(1.0);
+    }
+    pushReaction('Watching Live Stage Demo — explore cameras, FX & crowd energy!', 'hype');
+  };
+
   const handleStartDecks = async () => {
     setMicError(null);
     externalSyncRef.current = false;
@@ -400,7 +433,35 @@ export function App() {
     if (snap) setMixerSnapshot(snap);
     setIsActive(true);
     syncBroadcastStream();
-    pushReaction('Dual-Deck DJ Mixer live! Drop Deck B & slide the crossfader.', 'hype');
+    pushReaction('Built-In Dual-Deck DJ Mixer live! Drop Deck B & slide the crossfader.', 'hype');
+  };
+
+  const handleStartRekordbox = async () => {
+    setMicError(null);
+    externalSyncRef.current = true;
+    setExternalSync(true);
+    audioEngine.setExternalMidiMirror(true);
+    await audioEngine.ensureMixerForExternalSync();
+    syncMixerSnapshot();
+    setMixerOpen(false);
+    try {
+      await audioEngine.startMic(selectedDeviceId || undefined);
+      setSourceMode('mic');
+      setIsActive(true);
+      syncBroadcastStream();
+      await refreshDevices();
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Audio interface permission needed so Rekordbox audio drives the crowd.';
+      setMicError(msg);
+    }
+    setShowOnboarding(false);
+    if (!midiStatus.connected) {
+      setMidiModalOpen(true);
+    }
+    pushReaction('Rekordbox / External DJ Sync ON — connect USB MIDI & pick your Rekordbox audio input!', 'hype');
   };
 
   const syncMixerSnapshot = useCallback(() => {
@@ -567,8 +628,8 @@ export function App() {
     [applyDeckCommand, audioEngine, ensureDecksReadyFromMidi],
   );
 
-  const stageSyncRef = useRef({ venue, setup, lightTheme, artistName, visualsMode, stageLogo });
-  stageSyncRef.current = { venue, setup, lightTheme, artistName, visualsMode, stageLogo };
+  const stageSyncRef = useRef({ venue, setup, lightTheme, artistName, visualsMode, stageLogo, showDetails: roomShowDetails });
+  stageSyncRef.current = { venue, setup, lightTheme, artistName, visualsMode, stageLogo, showDetails: roomShowDetails };
 
   const playFanReactionEffects = useCallback(
     (action: FanReactionType, senderName: string) => {
@@ -636,6 +697,9 @@ export function App() {
         if (payload.stageLogo !== undefined) {
           setStageLogo(payload.stageLogo);
         }
+        if (payload.showDetails !== undefined) {
+          setRoomShowDetails(payload.showDetails);
+        }
         queueMicrotask(() => {
           isApplyingRemoteRef.current = false;
         });
@@ -695,8 +759,9 @@ export function App() {
       artistName,
       visualsMode,
       stageLogo,
+      showDetails: roomShowDetails,
     });
-  }, [artistName, lightTheme, roomState.connected, roomState.selfRole, setup, stageLogo, venue, visualsMode]);
+  }, [artistName, lightTheme, roomShowDetails, roomState.connected, roomState.selfRole, setup, stageLogo, venue, visualsMode]);
 
   useEffect(() => {
     if (!roomState.connected || roomState.selfRole !== 'host') return;
@@ -1141,6 +1206,14 @@ export function App() {
         onOpenSettings={() => setSettingsOpen((v) => !v)}
         audienceOnly={isAudience}
         artistName={artistName}
+        currentUsername={currentUser?.username}
+        onLogout={() => {
+          roomManagerRef.current?.leaveRoom();
+          setRoomShowDetails(null);
+          setChatMessages([]);
+          saveActiveUser(null);
+          setCurrentUser(null);
+        }}
       />
 
       <WebcamPip
@@ -1216,7 +1289,23 @@ export function App() {
         </Suspense>
       )}
 
-      {!isAudience && !pendingRoomCode && showOnboarding && (
+      {!currentUser && (
+        <AuthGateModal
+          inviteRoomCode={pendingRoomCode}
+          onAuthenticated={(user) => {
+            setCurrentUser(user);
+            if (artistName === 'FRONTROW LIVE' || !artistName.trim()) {
+              setArtistName(user.username.toUpperCase());
+            }
+            if (!fanJoinName.trim()) {
+              setFanJoinName(user.username);
+            }
+            pushReaction(`Welcome @${user.username}! Backstage pass verified.`, 'hype');
+          }}
+        />
+      )}
+
+      {currentUser && !isAudience && !pendingRoomCode && showOnboarding && (
         <div className="onboarding-overlay">
           <div className="onboarding-card onboarding-setup-card">
             <div className="onboarding-badge">
@@ -1253,9 +1342,9 @@ export function App() {
                   {(
                     [
                       { id: 'dj', label: 'DJ', Icon: Disc3 },
-                      { id: 'vocal', label: 'Sing', Icon: Mic2 },
+                      { id: 'vocal', label: 'Singer / Vocals', Icon: Mic2 },
                       { id: 'guitar', label: 'Guitar', Icon: Guitar },
-                      { id: 'piano', label: 'Piano', Icon: Piano },
+                      { id: 'piano', label: 'Piano / Keys', Icon: Piano },
                       { id: 'standup', label: 'Stand-Up', Icon: Drama },
                     ] as const
                   ).map(({ id, label, Icon }) => (
@@ -1316,33 +1405,72 @@ export function App() {
             </div>
 
             <div className="onboarding-actions">
-              <button
-                type="button"
-                className="hero-btn primary"
-                onClick={() => void handleStartMic()}
-              >
-                <Mic size={18} />
-                <span>Go Live with Mic / Audio Interface</span>
-              </button>
+              {setup === 'dj' ? (
+                <>
+                  <button
+                    type="button"
+                    className="hero-btn primary"
+                    onClick={() => void handleStartDecks()}
+                  >
+                    <Disc3 size={18} />
+                    <span className="hero-btn-text">
+                      <strong>Mix with Built-In Dual Decks</strong>
+                      <small>Play &amp; mix tracks directly inside FrontRow</small>
+                    </span>
+                  </button>
 
-              {setup === 'dj' && (
+                  <button
+                    type="button"
+                    className="hero-btn secondary"
+                    onClick={() => void handleStartRekordbox()}
+                  >
+                    <Usb size={18} />
+                    <span className="hero-btn-text">
+                      <strong>Play with Rekordbox / Serato &amp; Controller</strong>
+                      <small>Sync USB MIDI controller + use Rekordbox audio input</small>
+                    </span>
+                  </button>
+                </>
+              ) : (
                 <button
                   type="button"
-                  className="hero-btn secondary"
-                  onClick={() => void handleStartDecks()}
+                  className="hero-btn primary"
+                  onClick={() => void handleStartMic()}
                 >
-                  <Disc3 size={18} />
-                  <span>Open Playable Dual-Deck DJ Mixer</span>
+                  <Mic size={18} />
+                  <span className="hero-btn-text">
+                    <strong>
+                      {setup === 'vocal'
+                        ? 'Mic Live — Sing Now'
+                        : setup === 'guitar'
+                          ? 'Mic Live — Guitar & Audio Interface'
+                          : setup === 'piano'
+                            ? 'Mic Live — Piano / Keyboard Audio'
+                            : 'Mic Live — Start Stand-Up Set'}
+                    </strong>
+                    <small>
+                      {setup === 'vocal'
+                        ? 'Sing into your mic with live pitch & key tuner'
+                        : setup === 'guitar'
+                          ? 'Plug in your guitar audio interface or mic'
+                          : setup === 'piano'
+                            ? 'Connect keyboard audio interface or mic'
+                            : 'Speak into your mic with automatic crowd laughs'}
+                    </small>
+                  </span>
                 </button>
               )}
 
               <button
                 type="button"
                 className="hero-btn secondary"
-                onClick={() => void handleStartGroove('house')}
+                onClick={() => void handleWatchDemo()}
               >
                 <Play size={18} />
-                <span>Test with Built-In Club Groove</span>
+                <span className="hero-btn-text">
+                  <strong>Watch Demo</strong>
+                  <small>Preview the live 3D stage, lighting &amp; crowd energy</small>
+                </span>
               </button>
             </div>
 
@@ -1356,7 +1484,7 @@ export function App() {
         </div>
       )}
 
-      {pendingRoomCode && !roomState.connected && (
+      {currentUser && pendingRoomCode && !roomState.connected && (
         <div className="onboarding-overlay">
           <form
             className="onboarding-card fan-join-card"
@@ -1369,7 +1497,13 @@ export function App() {
               } catch {
                 // ignore storage limits
               }
-              roomManagerRef.current?.joinRoom(pendingRoomCode, cleanName, 'fan');
+              roomManagerRef.current?.joinRoom(pendingRoomCode, cleanName, 'fan', {
+                joinDetails: {
+                  vibeTag: fanJoinVibe,
+                  color: fanJoinColor,
+                  initialBanner: fanJoinBanner.trim() || null,
+                },
+              });
               setPendingRoomCode(null);
               setCameraPreset('crowd');
               setChatOpen(true);
@@ -1383,28 +1517,80 @@ export function App() {
 
             <h1>
               Join the Crowd.
-              <span className="onboarding-h1-shine">Enter your name to step in.</span>
+              <span className="onboarding-h1-shine">Check in before you step inside.</span>
             </h1>
             <p>
-              Your name appears above your avatar in the front row so the artist and crowd can see
-              you react, cheer, and raise banners.
+              Set your crowd name, vibe badge, and optional opening 3D banner so the artist and
+              front row know who just arrived.
             </p>
 
-            <div className="setup-field" style={{ textAlign: 'left', marginBottom: 14 }}>
-              <label className="setup-label" htmlFor="fan-join-name">
-                Your Name (Required)
-              </label>
-              <input
-                id="fan-join-name"
-                type="text"
-                className="studio-text-input setup-name-input"
-                value={fanJoinName}
-                maxLength={16}
-                autoFocus
-                required
-                placeholder="Enter your name (e.g. Maya)..."
-                onChange={(e) => setFanJoinName(e.target.value)}
-              />
+            <div className="setup-form-grid" style={{ textAlign: 'left', marginBottom: 14 }}>
+              <div className="setup-field">
+                <label className="setup-label" htmlFor="fan-join-name">
+                  Crowd Display Name *
+                </label>
+                <input
+                  id="fan-join-name"
+                  type="text"
+                  className="studio-text-input setup-name-input"
+                  value={fanJoinName}
+                  maxLength={16}
+                  autoFocus
+                  required
+                  placeholder="Enter your name (e.g. Maya)..."
+                  onChange={(e) => setFanJoinName(e.target.value)}
+                />
+              </div>
+
+              <div className="room-details-grid">
+                <div className="setup-field">
+                  <label className="setup-label" htmlFor="fan-join-vibe">
+                    Your Crowd Vibe
+                  </label>
+                  <select
+                    id="fan-join-vibe"
+                    className="studio-select"
+                    value={fanJoinVibe}
+                    onChange={(e) => setFanJoinVibe(e.target.value)}
+                  >
+                    <option value="Front Row Hype">Front Row Hype</option>
+                    <option value="Chill Listener">Chill Listener</option>
+                    <option value="VIP Supporter">VIP Supporter</option>
+                    <option value="Song Requests">Song Requests</option>
+                  </select>
+                </div>
+
+                <div className="setup-field">
+                  <span className="setup-label">Avatar Glow Color</span>
+                  <div className="room-color-row">
+                    {(['#00f0ff', '#ff2e93', '#fbbf24', '#34d399', '#a78bfa', '#38bdf8'] as const).map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        className={`room-color-dot ${fanJoinColor === c ? 'is-active' : ''}`}
+                        style={{ background: c }}
+                        onClick={() => setFanJoinColor(c)}
+                        aria-label={`Select color ${c}`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="setup-field">
+                <label className="setup-label" htmlFor="fan-join-banner">
+                  Opening 3D Banner (Optional)
+                </label>
+                <input
+                  id="fan-join-banner"
+                  type="text"
+                  className="studio-text-input"
+                  value={fanJoinBanner}
+                  maxLength={22}
+                  placeholder="e.g. DROP IT! or ONE MORE!"
+                  onChange={(e) => setFanJoinBanner(e.target.value)}
+                />
+              </div>
             </div>
 
             <button
@@ -1768,8 +1954,13 @@ export function App() {
             open={roomModalOpen}
             onClose={() => setRoomModalOpen(false)}
             roomState={roomState}
-            onJoinRoom={(code, name, role) => {
-              roomManagerRef.current?.joinRoom(code, name, role);
+            defaultArtistName={artistName}
+            defaultUsername={currentUser?.username}
+            onJoinRoom={(code, name, role, details) => {
+              if (details?.showDetails) {
+                setRoomShowDetails(details.showDetails);
+              }
+              roomManagerRef.current?.joinRoom(code, name, role, details);
               setShowOnboarding(false);
               if (role === 'fan') {
                 setCameraPreset('crowd');
@@ -1780,6 +1971,7 @@ export function App() {
             }}
             onLeaveRoom={() => {
               roomManagerRef.current?.leaveRoom();
+              setRoomShowDetails(null);
               setBannerOpen(false);
               setChatMessages([]);
             }}

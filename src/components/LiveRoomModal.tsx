@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Check,
   Copy,
@@ -6,19 +6,33 @@ import {
   Globe,
   Link2,
   LogOut,
+  Music,
   Radio,
   Sparkles,
   Users,
   X,
 } from 'lucide-react';
 import { generateRoomCode } from '../multiplayer/LiveRoomManager';
-import type { RoomEmoteType, RoomRole, RoomState } from '../types/wiber';
+import type {
+  RoomEmoteType,
+  RoomJoinDetails,
+  RoomRole,
+  RoomShowDetails,
+  RoomState,
+} from '../types/wiber';
 
 interface LiveRoomModalProps {
   open: boolean;
   onClose: () => void;
   roomState: RoomState;
-  onJoinRoom: (code: string, name: string, role: RoomRole) => void;
+  defaultArtistName?: string;
+  defaultUsername?: string;
+  onJoinRoom: (
+    code: string,
+    name: string,
+    role: RoomRole,
+    details?: { showDetails?: RoomShowDetails; joinDetails?: RoomJoinDetails },
+  ) => void;
   onLeaveRoom: () => void;
   onUpdateIdentity: (name: string, role: RoomRole) => void;
   onGetInviteUrl: () => string;
@@ -29,9 +43,29 @@ interface LiveRoomModalProps {
 }
 
 const ROLES: Array<{ id: RoomRole; label: string; desc: string }> = [
-  { id: 'host', label: 'Artist Live (Host)', desc: 'Control stage, music, lights & FX' },
-  { id: 'fan', label: 'Audience (Crowd)', desc: 'Watch Crowd View, cheer, react & raise banners' },
+  { id: 'host', label: 'Create Room (Artist)', desc: 'Set show details & host live stage' },
+  { id: 'fan', label: 'Join Room (Audience)', desc: 'Check in, cheer & raise 3D banners' },
 ];
+
+const SHOW_GENRES = [
+  'House / EDM',
+  'Acoustic / Vocal',
+  'Rock / Live Band',
+  'Jazz / Lounge',
+  'Hip-Hop / Beats',
+  'Stand-Up / Spoken',
+] as const;
+
+const FAN_VIBE_TAGS = [
+  'Front Row Hype',
+  'Chill Listener',
+  'VIP Supporter',
+  'Song Requests',
+] as const;
+
+const AVATAR_COLORS = ['#00f0ff', '#ff2e93', '#fbbf24', '#34d399', '#a78bfa', '#38bdf8'] as const;
+
+const BANNER_PRESETS = ['DROP IT!', 'ONE MORE!', '🔥 FIRE', 'LOVE THIS'] as const;
 
 const EMOTES: RoomEmoteType[] = ['🔥', '🙌', '⚡', '🎉', '❤️'];
 
@@ -39,6 +73,8 @@ export function LiveRoomModal({
   open,
   onClose,
   roomState,
+  defaultArtistName,
+  defaultUsername,
   onJoinRoom,
   onLeaveRoom,
   onUpdateIdentity,
@@ -48,10 +84,25 @@ export function LiveRoomModal({
   onAcceptOffer,
   onAcceptAnswer,
 }: LiveRoomModalProps) {
-  const [name, setName] = useState(roomState.selfName || 'Live Artist');
+  const [name, setName] = useState(
+    roomState.selfName && roomState.selfName !== 'Live Artist'
+      ? roomState.selfName
+      : defaultArtistName || defaultUsername || 'Live Artist',
+  );
   const [role, setRole] = useState<RoomRole>(roomState.selfRole);
   const [joinCode, setJoinCode] = useState(roomState.roomCode || '');
-  const [nameError, setNameError] = useState<string | null>(null);
+
+  // Pre-creation host details
+  const [showTitle, setShowTitle] = useState('');
+  const [showGenre, setShowGenre] = useState<string>(SHOW_GENRES[0]);
+  const [welcomeNote, setWelcomeNote] = useState('');
+
+  // Pre-join audience details
+  const [fanVibe, setFanVibe] = useState<string>(FAN_VIBE_TAGS[0]);
+  const [fanColor, setFanColor] = useState<string>(AVATAR_COLORS[0]);
+  const [initialBanner, setInitialBanner] = useState('');
+
+  const [formError, setFormError] = useState<string | null>(null);
   const [copiedTag, setCopiedTag] = useState<string | null>(null);
 
   const [p2pOpen, setP2pOpen] = useState(false);
@@ -61,6 +112,18 @@ export function LiveRoomModal({
   const [answerIn, setAnswerIn] = useState('');
   const [p2pStatus, setP2pStatus] = useState<string | null>(null);
   const [p2pError, setP2pError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setFormError(null);
+    if (!roomState.connected) {
+      if (role === 'host' && (!name.trim() || name === 'Audience Fan')) {
+        setName(defaultArtistName || defaultUsername || 'Live Artist');
+      } else if (role === 'fan' && (!name.trim() || name === 'Live Artist')) {
+        setName(defaultUsername || '');
+      }
+    }
+  }, [open, role, roomState.connected, defaultArtistName, defaultUsername, name]);
 
   if (!open) return null;
 
@@ -73,13 +136,57 @@ export function LiveRoomModal({
 
   const handleRolePick = (nextRole: RoomRole) => {
     setRole(nextRole);
-    setNameError(null);
+    setFormError(null);
     if (nextRole === 'fan' && name.trim() === 'Live Artist') {
-      setName('');
+      setName(defaultUsername || '');
+    } else if (nextRole === 'host' && !name.trim()) {
+      setName(defaultArtistName || defaultUsername || 'Live Artist');
     }
     if (roomState.connected && name.trim()) {
       onUpdateIdentity(name, nextRole);
     }
+  };
+
+  const handleCreateRoom = () => {
+    const cleanName = name.trim();
+    const cleanTitle = showTitle.trim();
+    if (!cleanName) {
+      setFormError('Enter your artist or host display name before creating a room.');
+      return;
+    }
+    if (!cleanTitle) {
+      setFormError('Give your live room a show title (e.g. "Midnight House Set") so fans know what is playing.');
+      return;
+    }
+    setFormError(null);
+    onJoinRoom(generateRoomCode(), cleanName, 'host', {
+      showDetails: {
+        title: cleanTitle.slice(0, 48),
+        genre: showGenre,
+        welcomeNote: welcomeNote.trim().slice(0, 90),
+      },
+    });
+  };
+
+  const handleJoinCrowd = () => {
+    const cleanCode = joinCode.trim().toUpperCase();
+    const cleanName = name.trim();
+    if (!cleanCode) {
+      setFormError('Enter a room code (e.g. FRONTROW-XXXX) to join.');
+      return;
+    }
+    if (!cleanName || cleanName === 'Live Artist') {
+      setFormError('Please enter your display name so the artist can see you in the crowd.');
+      return;
+    }
+    setFormError(null);
+    onJoinRoom(cleanCode, cleanName, 'fan', {
+      joinDetails: {
+        vibeTag: fanVibe,
+        color: fanColor,
+        initialBanner: initialBanner.trim() || null,
+      },
+    });
   };
 
   const handleCreateOffer = async () => {
@@ -133,8 +240,9 @@ export function LiveRoomModal({
             <div>
               <h2>Live Room</h2>
               <p>
-                Go live as the Artist controlling all stage settings, or share the link so friends
-                join your front-row Crowd View to react, cheer, and raise custom banners.
+                {roomState.connected
+                  ? 'Live session active — invite friends or interact with the front row.'
+                  : 'Enter your show or audience details before creating or joining a Live Room.'}
               </p>
             </div>
           </div>
@@ -148,7 +256,9 @@ export function LiveRoomModal({
         <div className="room-card">
           <div className="room-row-split">
             <label className="studio-field" style={{ flex: 1 }}>
-              <span className="studio-sub-label">Your Display Name</span>
+              <span className="studio-sub-label">
+                {role === 'host' ? 'Artist / Host Name' : 'Your Crowd Display Name'}
+              </span>
               <input
                 type="text"
                 className="studio-text-input"
@@ -156,17 +266,17 @@ export function LiveRoomModal({
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
-                  setNameError(null);
+                  setFormError(null);
                   if (roomState.connected && e.target.value.trim()) {
                     onUpdateIdentity(e.target.value, role);
                   }
                 }}
-                placeholder={role === 'fan' ? 'Enter your name...' : 'Live Artist'}
+                placeholder={role === 'fan' ? 'Enter your name...' : 'Stage / DJ name...'}
               />
             </label>
 
             <div className="studio-field" style={{ flex: 1.5 }}>
-              <span className="studio-sub-label">Mode</span>
+              <span className="studio-sub-label">Room Action</span>
               <div className="room-roles-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                 {ROLES.map((r) => (
                   <button
@@ -184,87 +294,213 @@ export function LiveRoomModal({
             </div>
           </div>
 
-          {nameError && <div className="error-hint" style={{ marginTop: 8 }}>{nameError}</div>}
-
           {!roomState.connected ? (
-            <div className="room-connect-row">
-              <button
-                type="button"
-                className="action-btn is-live"
-                onClick={() => onJoinRoom(generateRoomCode(), name.trim() || 'Live Artist', 'host')}
-              >
-                <Radio size={14} />
-                <span>Go Live (Create Room)</span>
-              </button>
+            role === 'host' ? (
+              <div className="room-details-form">
+                <div className="room-details-grid">
+                  <label className="studio-field">
+                    <span className="studio-sub-label">Show / Room Title *</span>
+                    <input
+                      type="text"
+                      className="studio-text-input"
+                      maxLength={48}
+                      value={showTitle}
+                      onChange={(e) => {
+                        setShowTitle(e.target.value);
+                        setFormError(null);
+                      }}
+                      placeholder="e.g. Midnight House Session"
+                    />
+                  </label>
 
-              <span className="room-or">or join a set:</span>
-
-              <input
-                type="text"
-                className="studio-text-input room-code-input"
-                value={joinCode}
-                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                placeholder="FRONTROW-XXXX"
-                maxLength={14}
-              />
-              <button
-                type="button"
-                className="action-btn"
-                disabled={!joinCode.trim()}
-                onClick={() => {
-                  const clean = name.trim();
-                  if (!clean || clean === 'Live Artist') {
-                    setName('');
-                    setRole('fan');
-                    setNameError('Please enter your display name so the artist can see you in the crowd.');
-                    return;
-                  }
-                  onJoinRoom(joinCode, clean, 'fan');
-                }}
-              >
-                <Link2 size={14} />
-                <span>Join Crowd</span>
-              </button>
-            </div>
-          ) : (
-            <div className="room-active-bar">
-              <div className="room-code-stack">
-                <div className="room-code-pill">
-                  <span className="rec-dot" style={{ background: '#34d399', boxShadow: '0 0 8px #34d399' }} />
-                  <span>ROOM: {roomState.roomCode}</span>
+                  <label className="studio-field">
+                    <span className="studio-sub-label">Genre / Set Vibe</span>
+                    <select
+                      className="studio-select"
+                      value={showGenre}
+                      onChange={(e) => setShowGenre(e.target.value)}
+                    >
+                      {SHOW_GENRES.map((g) => (
+                        <option key={g} value={g}>
+                          {g}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
-                <span className={`room-signal-pill is-${roomState.signalStatus}`}>
-                  {roomState.signalStatus === 'live'
-                    ? roomState.audioStreamActive
-                      ? 'LIVE SERVER · AUDIO STREAM ON'
-                      : 'LIVE SERVER · CROSS-DEVICE READY'
-                    : roomState.signalStatus === 'connecting'
-                      ? 'CONNECTING TO LIVE SERVER...'
-                      : 'LOCAL TABS MODE (USE P2P BELOW FOR REMOTE)'}
-                </span>
-              </div>
 
-              <div className="room-invite-btns">
-                <button
-                  type="button"
-                  className="ghost-mini-btn is-active"
-                  onClick={() => copyText(onGetInviteUrl(), 'invite')}
-                >
-                  {copiedTag === 'invite' ? <Check size={12} /> : <Copy size={12} />}
-                  <span>{copiedTag === 'invite' ? 'Audience Link Copied!' : 'Copy Audience Invite Link'}</span>
-                </button>
+                <label className="studio-field" style={{ marginTop: 8 }}>
+                  <span className="studio-sub-label">Welcome Note for Audience (Optional)</span>
+                  <input
+                    type="text"
+                    className="studio-text-input"
+                    maxLength={90}
+                    value={welcomeNote}
+                    onChange={(e) => setWelcomeNote(e.target.value)}
+                    placeholder="e.g. Requests open in chat — raise a 3D banner!"
+                  />
+                </label>
 
-                <button
-                  type="button"
-                  className="ghost-mini-btn"
-                  onClick={onLeaveRoom}
-                  title="Leave Live Room"
-                >
-                  <LogOut size={12} />
-                  <span>Leave Room</span>
-                </button>
+                {formError && <div className="error-hint" style={{ marginTop: 8 }}>{formError}</div>}
+
+                <div className="room-connect-row">
+                  <button
+                    type="button"
+                    className="action-btn is-live"
+                    onClick={handleCreateRoom}
+                  >
+                    <Radio size={14} />
+                    <span>Create Room &amp; Go Live</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="room-details-form">
+                <div className="room-details-grid">
+                  <label className="studio-field">
+                    <span className="studio-sub-label">Room Code *</span>
+                    <input
+                      type="text"
+                      className="studio-text-input room-code-input"
+                      style={{ maxWidth: '100%' }}
+                      value={joinCode}
+                      onChange={(e) => {
+                        setJoinCode(e.target.value.toUpperCase());
+                        setFormError(null);
+                      }}
+                      placeholder="FRONTROW-XXXX"
+                      maxLength={14}
+                    />
+                  </label>
+
+                  <label className="studio-field">
+                    <span className="studio-sub-label">Your Crowd Vibe</span>
+                    <select
+                      className="studio-select"
+                      value={fanVibe}
+                      onChange={(e) => setFanVibe(e.target.value)}
+                    >
+                      {FAN_VIBE_TAGS.map((v) => (
+                        <option key={v} value={v}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div className="room-details-grid" style={{ marginTop: 8 }}>
+                  <div className="studio-field">
+                    <span className="studio-sub-label">Avatar Glow Color</span>
+                    <div className="room-color-row">
+                      {AVATAR_COLORS.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          className={`room-color-dot ${fanColor === c ? 'is-active' : ''}`}
+                          style={{ background: c }}
+                          onClick={() => setFanColor(c)}
+                          title={`Select ${c}`}
+                          aria-label={`Select color ${c}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="studio-field">
+                    <span className="studio-sub-label">Opening 3D Banner (Optional)</span>
+                    <input
+                      type="text"
+                      className="studio-text-input"
+                      maxLength={22}
+                      value={initialBanner}
+                      onChange={(e) => setInitialBanner(e.target.value)}
+                      placeholder="e.g. DROP IT! or ONE MORE!"
+                    />
+                  </div>
+                </div>
+
+                <div className="audience-banner-presets" style={{ marginTop: 6 }}>
+                  {BANNER_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      className={`audience-preset-chip ${initialBanner === preset ? 'is-active' : ''}`}
+                      onClick={() => setInitialBanner((prev) => (prev === preset ? '' : preset))}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+
+                {formError && <div className="error-hint" style={{ marginTop: 8 }}>{formError}</div>}
+
+                <div className="room-connect-row">
+                  <button
+                    type="button"
+                    className="action-btn is-live"
+                    onClick={handleJoinCrowd}
+                  >
+                    <Link2 size={14} />
+                    <span>Join Crowd</span>
+                  </button>
+                </div>
+              </div>
+            )
+          ) : (
+            <>
+              {roomState.showDetails?.title && (
+                <div className="room-show-banner">
+                  <div className="room-show-title-row">
+                    <Music size={13} />
+                    <strong>{roomState.showDetails.title}</strong>
+                    <span className="room-genre-pill">{roomState.showDetails.genre}</span>
+                  </div>
+                  {roomState.showDetails.welcomeNote && (
+                    <p className="room-show-note">{roomState.showDetails.welcomeNote}</p>
+                  )}
+                </div>
+              )}
+
+              <div className="room-active-bar">
+                <div className="room-code-stack">
+                  <div className="room-code-pill">
+                    <span className="rec-dot" style={{ background: '#34d399', boxShadow: '0 0 8px #34d399' }} />
+                    <span>ROOM: {roomState.roomCode}</span>
+                  </div>
+                  <span className={`room-signal-pill is-${roomState.signalStatus}`}>
+                    {roomState.signalStatus === 'live'
+                      ? roomState.audioStreamActive
+                        ? 'LIVE SERVER · AUDIO STREAM ON'
+                        : 'LIVE SERVER · CROSS-DEVICE READY'
+                      : roomState.signalStatus === 'connecting'
+                        ? 'CONNECTING TO LIVE SERVER...'
+                        : 'LOCAL TABS MODE (USE P2P BELOW FOR REMOTE)'}
+                  </span>
+                </div>
+
+                <div className="room-invite-btns">
+                  <button
+                    type="button"
+                    className="ghost-mini-btn is-active"
+                    onClick={() => copyText(onGetInviteUrl(), 'invite')}
+                  >
+                    {copiedTag === 'invite' ? <Check size={12} /> : <Copy size={12} />}
+                    <span>{copiedTag === 'invite' ? 'Audience Link Copied!' : 'Copy Audience Invite Link'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="ghost-mini-btn"
+                    onClick={onLeaveRoom}
+                    title="Leave Live Room"
+                  >
+                    <LogOut size={12} />
+                    <span>Leave Room</span>
+                  </button>
+                </div>
+              </div>
+            </>
           )}
         </div>
 
@@ -279,13 +515,17 @@ export function LiveRoomModal({
                 <div className="room-roster">
                   <span className="room-peer-chip is-self">
                     <strong>{roomState.selfName}</strong>
-                    <em>{roomState.selfRole === 'host' ? 'ARTIST (You)' : 'AUDIENCE (You)'}</em>
+                    <em>
+                      {roomState.selfRole === 'host'
+                        ? 'ARTIST (You)'
+                        : `${roomState.selfVibeTag || 'AUDIENCE'} (You)`}
+                    </em>
                   </span>
                   {roomState.peers.map((p) => (
                     <span key={p.id} className="room-peer-chip">
                       <i style={{ background: p.color }} />
                       <strong>{p.name}</strong>
-                      <em>{p.role === 'host' ? 'ARTIST' : 'FAN'}</em>
+                      <em>{p.role === 'host' ? 'ARTIST' : p.vibeTag || 'FAN'}</em>
                       {p.bannerText && (
                         <span className="room-banner-badge">
                           <Flag size={10} /> {p.bannerText}

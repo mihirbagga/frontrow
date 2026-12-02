@@ -3,7 +3,7 @@ import {
   Eye,
   EyeOff,
   Flame,
-  Music2,
+  LogOut,
   SlidersHorizontal,
 } from 'lucide-react';
 import {
@@ -29,6 +29,8 @@ interface TopBarProps {
   onOpenSettings?: () => void;
   audienceOnly?: boolean;
   artistName?: string;
+  currentUsername?: string;
+  onLogout?: () => void;
   uiTheme?: UiThemeId;
   onChangeUiTheme?: (id: UiThemeId) => void;
 }
@@ -61,6 +63,8 @@ export function TopBar({
   onOpenSettings,
   audienceOnly = false,
   artistName = 'FRONTROW LIVE',
+  currentUsername,
+  onLogout,
   uiTheme,
   onChangeUiTheme,
 }: TopBarProps) {
@@ -91,13 +95,14 @@ export function TopBar({
     <header className="wiber-topbar">
       <div className="brand-cluster">
         <div
-          className={`brand-logo ${frame.active ? 'is-spinning' : ''}`}
-          style={{ transform: `scale(${1 + (frame.active ? frame.beatImpulse : 0) * 0.12})` }}
+          className={`brand-logo ${frame.active ? 'is-live' : ''}`}
+          style={{ transform: `scale(${1 + (frame.active ? frame.beatImpulse : 0) * 0.1})` }}
         >
-          <span className="brand-logo-grooves" />
-          <span className="brand-logo-label">
-            <Music2 size={11} />
-          </span>
+          <img
+            src="/frontrow-logo.svg"
+            alt="FrontRow logo"
+            className="brand-logo-svg"
+          />
         </div>
         <div>
           <div className="brand-title" data-text="FRONTROW">FRONTROW</div>
@@ -204,6 +209,18 @@ export function TopBar({
         </div>
 
         {uiTheme && onChangeUiTheme && <ThemePicker value={uiTheme} onChange={onChangeUiTheme} />}
+
+        {currentUsername && onLogout && (
+          <button
+            type="button"
+            className="glass-btn user-session-pill"
+            onClick={onLogout}
+            title={`Signed in as @${currentUsername} — Click to switch user / sign out`}
+          >
+            <span>@{currentUsername}</span>
+            <LogOut size={13} />
+          </button>
+        )}
 
         <button
           type="button"

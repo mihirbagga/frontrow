@@ -1,11 +1,21 @@
 import { defineConfig, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { attachRoomSignaling } from './server/signaling.mjs';
+import { handleUsersApi } from './server/usersStore.mjs';
 
 function wiberSignalingPlugin() {
   return {
     name: 'wiber-live-room-signaling',
     configureServer(server: ViteDevServer) {
+      server.middlewares.use((req, res, next) => {
+        if (req.url && req.url.startsWith('/api/users')) {
+          void handleUsersApi(req, res).then((handled) => {
+            if (!handled) next();
+          });
+          return;
+        }
+        next();
+      });
       if (server.httpServer) {
         attachRoomSignaling(server.httpServer, { path: '/ws' });
       }

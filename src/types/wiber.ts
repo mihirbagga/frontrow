@@ -26,8 +26,8 @@ export const VENUE_SCENARIOS: Array<{
 }> = [
   {
     id: 'dayafterland',
-    label: 'DayAfterLand',
-    short: 'DayAfterLand',
+    label: 'FrontRow Arena',
+    short: 'FrontRow Arena',
     sub: 'Fantasy mainstage & fireworks',
     defaultTheme: 'neon',
   },
@@ -340,6 +340,18 @@ export type RoomEmoteType = '🔥' | '🙌' | '⚡' | '🎉' | '❤️' | '😂'
 
 export type FanReactionType = 'cheer' | 'laugh' | 'clap' | 'whistle';
 
+export interface RoomShowDetails {
+  title: string;
+  genre: string;
+  welcomeNote: string;
+}
+
+export interface RoomJoinDetails {
+  vibeTag?: string;
+  color?: string;
+  initialBanner?: string | null;
+}
+
 export interface RoomPeer {
   id: string;
   name: string;
@@ -348,6 +360,7 @@ export interface RoomPeer {
   transport: 'local' | 'ws' | 'webrtc';
   color: string;
   bannerText?: string | null;
+  vibeTag?: string | null;
 }
 
 export interface RoomState {
@@ -357,6 +370,8 @@ export interface RoomState {
   selfName: string;
   selfRole: RoomRole;
   selfBanner: string | null;
+  selfVibeTag?: string | null;
+  showDetails?: RoomShowDetails | null;
   peers: RoomPeer[];
   p2pConnectedCount: number;
   signalStatus: RoomSignalStatus;

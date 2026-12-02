@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { attachRoomSignaling } from './signaling.mjs';
+import { handleUsersApi } from './usersStore.mjs';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const rootDir = resolve(__dirname, '..');
@@ -27,8 +28,13 @@ const MIME_TYPES = {
 
 let getStats = () => ({ rooms: 0, clients: 0 });
 
-const server = createServer((req, res) => {
+const server = createServer(async (req, res) => {
   const urlPath = new URL(req.url || '/', 'http://localhost').pathname;
+
+  if (urlPath.startsWith('/api/users')) {
+    const handled = await handleUsersApi(req, res);
+    if (handled) return;
+  }
 
   if (urlPath === '/health') {
     res.writeHead(200, {

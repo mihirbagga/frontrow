@@ -11,30 +11,30 @@
 }
 
 :root {
-  /* Theme tokens — defaults = "Disco Bling". Overridden at runtime by src/theme/uiThemes.ts */
-  --bg: #0b0118;
-  --text: #fff6fd;
-  --muted: #cdb8ea;
-  --accent: #ffd447;
-  --accent-rgb: 255 212 71;
-  --accent-2: #ff2bd6;
-  --accent-2-rgb: 255 43 214;
-  --accent-3: #2de2e6;
-  --accent-3-rgb: 45 226 230;
-  --accent-4: #a46bff;
-  --accent-4-rgb: 164 107 255;
-  --accent-5: #b6ff3b;
-  --accent-5-rgb: 182 255 59;
-  --accent-6: #ff8a3d;
-  --on-accent: #2a0a00;
-  --surface-hi: rgba(70, 20, 110, 0.75);
-  --surface-lo: rgba(34, 6, 62, 0.85);
-  --surface-sunk: rgba(10, 2, 24, 0.55);
-  --input-bg: rgba(14, 2, 30, 0.9);
-  --panel-bg: linear-gradient(155deg, rgba(56, 14, 96, 0.82) 0%, rgba(22, 4, 46, 0.88) 55%, rgba(70, 8, 78, 0.84) 100%);
-  --chrome-gold: linear-gradient(180deg, #fffbe0 0%, #ffe27a 26%, #ffc93c 50%, #ff9f1c 76%, #ffe08a 100%);
-  --chrome-pink: linear-gradient(180deg, #ffe1f8 0%, #ff7ae5 32%, #ff2bd6 60%, #b5179e 100%);
-  --rainbow: linear-gradient(90deg, #ffd447, #ff8a3d, #ff2bd6, #a46bff, #2de2e6, #b6ff3b, #ffd447);
+  /* Theme tokens — defaults = "Midnight Gold". Overridden at runtime by src/theme/uiThemes.ts */
+  --bg: #0e0d12;
+  --text: #f7f3ea;
+  --muted: #b3ab9c;
+  --accent: #f5c451;
+  --accent-rgb: 245 196 81;
+  --accent-2: #e8d9b5;
+  --accent-2-rgb: 232 217 181;
+  --accent-3: #ffe8b0;
+  --accent-3-rgb: 255 232 176;
+  --accent-4: #c9a227;
+  --accent-4-rgb: 201 162 39;
+  --accent-5: #fff4d6;
+  --accent-5-rgb: 255 244 214;
+  --accent-6: #e8a13a;
+  --on-accent: #1f1503;
+  --surface-hi: rgba(46, 42, 36, 0.8);
+  --surface-lo: rgba(22, 20, 18, 0.88);
+  --surface-sunk: rgba(6, 6, 8, 0.6);
+  --input-bg: rgba(10, 9, 12, 0.92);
+  --panel-bg: linear-gradient(160deg, rgba(30, 28, 26, 0.86) 0%, rgba(14, 13, 18, 0.9) 60%, rgba(34, 28, 18, 0.86) 100%);
+  --chrome-gold: linear-gradient(180deg, #fff8e1 0%, #f9dc8c 28%, #f5c451 52%, #c9952a 80%, #f2d98e 100%);
+  --chrome-pink: linear-gradient(180deg, #ffffff 0%, #efe7d4 45%, #cfc2a3 100%);
+  --rainbow: linear-gradient(90deg, #8a6a1c, #f5c451, #fff4d6, #f5c451, #c9a227, #8a6a1c);
 
   /* legacy aliases used by index.css */
   --hot: var(--accent-2);
@@ -317,44 +317,25 @@ textarea {
 
 .brand-logo {
   position: relative;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 50%, transparent 0 30%, rgba(255, 255, 255, 0.06) 31% 32%, transparent 33%),
-    conic-gradient(from 20deg, #0b0612, #2a1a3a 10%, #0b0612 20%, #1c1028 35%, #0b0612 50%, #2a1a3a 62%, #0b0612 75%, #1c1028 88%, #0b0612);
-  border: 2px solid transparent;
-  background-clip: padding-box;
-  box-shadow:
-    0 0 0 2px var(--accent),
-    0 0 16px rgb(var(--accent-rgb) / 0.6),
-    inset 0 0 8px rgba(0, 0, 0, 0.9);
-  color: #1a0630;
-  will-change: transform;
-  transition: transform 0.06s linear;
-}
-.brand-logo.is-spinning .brand-logo-grooves,
-.brand-logo.is-spinning .brand-logo-label {
-  animation: rotateFull 1.6s linear infinite;
-}
-.brand-logo-grooves {
-  position: absolute;
-  inset: 3px;
-  border-radius: 50%;
-  background:
-    repeating-radial-gradient(circle, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 3px),
-    linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.28) 50%, transparent 60%);
-}
-.brand-logo-label {
-  position: relative;
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
+  width: 48px;
+  height: 48px;
   display: grid;
   place-items: center;
-  background: var(--chrome-pink);
-  box-shadow: 0 0 8px rgb(var(--accent-2-rgb) / 0.8);
-  color: #fff;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  will-change: transform;
+  transition: transform 0.06s linear, filter 0.15s ease;
+  filter: drop-shadow(0 0 10px rgba(236, 72, 153, 0.55));
+}
+.brand-logo.is-live {
+  filter: drop-shadow(0 0 14px rgba(255, 43, 214, 0.85));
+}
+.brand-logo-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
 }
 
 .brand-title {
@@ -1542,8 +1523,6 @@ textarea {
   .fan-chat-msg,
   .vibe-drop,
   .pose-status-pill.is-handsup,
-  .brand-logo.is-spinning .brand-logo-grooves,
-  .brand-logo.is-spinning .brand-logo-label,
   .bling-note,
   .confetti-piece,
   .bling-drop-splash span,

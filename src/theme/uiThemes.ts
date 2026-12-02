@@ -179,8 +179,8 @@ export const UI_THEMES: UiTheme[] = [
   },
 ];
 
-export const DEFAULT_UI_THEME: UiThemeId = 'disco';
-const STORAGE_KEY = 'wiber_ui_theme_v1';
+export const DEFAULT_UI_THEME: UiThemeId = 'midnight-gold';
+const STORAGE_KEY = 'frontrow_ui_theme_v2';
 
 function hexToRgbTriplet(hex: string): string {
   const h = hex.replace('#', '');
@@ -189,7 +189,11 @@ function hexToRgbTriplet(hex: string): string {
 }
 
 export function getUiTheme(id: UiThemeId): UiTheme {
-  return UI_THEMES.find((t) => t.id === id) ?? UI_THEMES[0];
+  return (
+    UI_THEMES.find((t) => t.id === id) ??
+    UI_THEMES.find((t) => t.id === DEFAULT_UI_THEME) ??
+    UI_THEMES[0]
+  );
 }
 
 /** Writes the theme's palette onto <html> as CSS custom properties. */

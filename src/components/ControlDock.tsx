@@ -402,7 +402,7 @@ export function ControlDock({
                         ? midiStatus.devices[0].name.slice(0, 12)
                         : midiStatus.connected
                           ? 'MIDI Ready'
-                          : 'MIDI / FLX4'}
+                          : 'Rekordbox / MIDI'}
                     </span>
                   </button>
                 )}
@@ -481,20 +481,30 @@ export function ControlDock({
           type="button"
           className={`dock-pill-btn ${sourceMode === 'mic' && isActive ? 'is-live' : ''}`}
           onClick={sourceMode === 'mic' && isActive ? onStopAudio : onStartMic}
-          title="Use Live Microphone / Audio Interface"
+          title={
+            setup === 'dj'
+              ? 'Use Live Audio Interface / Rekordbox Line-In'
+              : 'Go Mic Live for Singing, Guitar, Piano or Stand-Up'
+          }
         >
           <Mic size={13} />
-          <span>{sourceMode === 'mic' && isActive ? 'Mic Live' : 'Mic'}</span>
+          <span>
+            {setup === 'dj'
+              ? sourceMode === 'mic' && isActive
+                ? 'Audio In Live'
+                : 'Audio In'
+              : 'Mic Live'}
+          </span>
         </button>
 
         <button
           type="button"
           className={`dock-pill-btn ${sourceMode === 'groove' && isActive ? 'is-live' : ''}`}
           onClick={() => (sourceMode === 'groove' && isActive ? onStopAudio() : onStartGroove())}
-          title="Play or Pause Built-In Groove"
+          title="Play or Pause Built-In Backing Beat"
         >
           {sourceMode === 'groove' && isActive ? <Pause size={13} /> : <Play size={13} />}
-          <span>{sourceMode === 'groove' && isActive ? 'Pause' : 'Groove'}</span>
+          <span>{sourceMode === 'groove' && isActive ? 'Pause Beat' : 'Backing Beat'}</span>
         </button>
 
         {setup === 'dj' && (
@@ -502,10 +512,10 @@ export function ControlDock({
             type="button"
             className={`dock-pill-btn ${sourceMode === 'decks' ? 'is-live' : ''}`}
             onClick={onStartDecks}
-            title="Switch to Dual-Deck DJ Mode"
+            title="Switch to Built-In Dual-Deck DJ Mixer"
           >
             <Disc3 size={13} />
-            <span>Decks</span>
+            <span>Built-In Decks</span>
           </button>
         )}
 
@@ -514,10 +524,10 @@ export function ControlDock({
             type="button"
             className={`dock-pill-btn ${mixerOpen ? 'is-active' : ''}`}
             onClick={onToggleMixerOpen}
-            title="Show or collapse Dual-Deck DJ Console"
+            title="Show or collapse Built-In Dual-Deck Console"
           >
             <Sliders size={13} />
-            <span>{mixerOpen ? 'Hide Decks' : 'Console'}</span>
+            <span>{mixerOpen ? 'Hide Decks' : 'Deck Console'}</span>
           </button>
         )}
 
