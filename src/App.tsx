@@ -15,10 +15,12 @@ import { WebcamPip } from './components/WebcamPip';
 import { MidiController } from './midi/MidiController';
 import { createEmptyPose, PoseTracker } from './motion/PoseTracker';
 import { LiveRoomManager } from './multiplayer/LiveRoomManager';
-import { WiberStageCanvas } from './scene/WiberStageCanvas';
 import { applyUiTheme, loadUiTheme, nextUiTheme, saveUiTheme, type UiThemeId } from './theme/uiThemes';
 
-// Panels that start closed are split into their own chunks and fetched on first open
+// 3D WebGL stage + Three.js (~535 kB) and closed panels are code-split and loaded lazily
+const WiberStageCanvas = lazy(() =>
+  import('./scene/WiberStageCanvas').then((m) => ({ default: m.WiberStageCanvas })),
+);
 const ArtistStudioPanel = lazy(() =>
   import('./components/ArtistStudioPanel').then((m) => ({ default: m.ArtistStudioPanel })),
 );
@@ -963,6 +965,37 @@ export function App() {
     };
   }, [autoLaugh, isActive, isAudience, laughDetector, setup, sourceMode]);
 
+  const poseActiveRef = useRef(false);
+  const visibleCrowdRef = useRef(visibleCrowd);
+  const mixerOpenRef = useRef(mixerOpen);
+  mixerOpenRef.current = mixerOpen;
+
+  // Prefetch the 3D stage chunk quietly while the user is on the Auth Gate
+  useEffect(() => {
+    if (currentUser) return;
+    const timer = window.setTimeout(() => {
+      void import('./scene/WiberStageCanvas');
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [currentUser]);
+
+  const handleToggleZen = useCallback(() => setZenMode((v) => !v), []);
+  const handleToggleSettings = useCallback(() => setSettingsOpen((v) => !v), []);
+  const handleCloseChat = useCallback(() => setChatOpen(false), []);
+  const handleOpenRoom = useCallback(() => setRoomModalOpen(true), []);
+  const handleStopPose = useCallback(() => {
+    poseTracker.stop();
+    poseActiveRef.current = false;
+    setPose(createEmptyPose());
+  }, [poseTracker]);
+  const handleLogout = useCallback(() => {
+    roomManagerRef.current?.leaveRoom();
+    setRoomShowDetails(null);
+    setChatMessages([]);
+    saveActiveUser(null);
+    setCurrentUser(null);
+  }, []);
+
   const handleFrame = useCallback(
     (
       nextFrame: AudioFrame,
@@ -971,9 +1004,17 @@ export function App() {
       nextVisibleCrowd: number,
     ) => {
       setFrame(nextFrame);
-      setPose({ ...nextPose });
-      setVisibleCrowd(nextVisibleCrowd);
-      if (nextMixer) setMixerSnapshot(nextMixer);
+      if (nextPose.active || poseActiveRef.current) {
+        poseActiveRef.current = nextPose.active;
+        setPose({ ...nextPose });
+      }
+      if (nextVisibleCrowd !== visibleCrowdRef.current) {
+        visibleCrowdRef.current = nextVisibleCrowd;
+        setVisibleCrowd(nextVisibleCrowd);
+      }
+      if (nextMixer && (mixerOpenRef.current || nextMixer.deckA.playing || nextMixer.deckB.playing)) {
+        setMixerSnapshot(nextMixer);
+      }
       recorder.pushFrame(nextFrame);
       const now = performance.now();
 
@@ -1169,28 +1210,32 @@ export function App() {
       className={`wiber-app vibe-${frame.vibe} ${frame.active ? 'is-live' : ''} ${frame.dropPulse > 0.35 ? 'is-drop' : ''}`}
     >
       <audio ref={remoteAudioElRef} autoPlay playsInline style={{ display: 'none' }} />
-      <WiberStageCanvas
-        audioEngine={audioEngine}
-        poseTracker={poseTracker}
-        setup={setup}
-        venue={venue}
-        cameraPreset={cameraPreset}
-        lightTheme={lightTheme}
-        crowdCount={crowdCount}
-        dynamicGrowth={dynamicGrowth}
-        lighterMode={lighterMode}
-        artistName={artistName}
-        stageLogo={stageLogo}
-        facePhoto={facePhoto}
-        visualsMode={visualsMode}
-        fxEvent={fxEvent}
-        roomState={roomState}
-        roomEmote={roomEmote}
-        roomCheer={roomCheer}
-        onFrame={handleFrame}
-      />
+      {currentUser && (
+        <Suspense fallback={<div className="wiber-canvas-root" />}>
+          <WiberStageCanvas
+            audioEngine={audioEngine}
+            poseTracker={poseTracker}
+            setup={setup}
+            venue={venue}
+            cameraPreset={cameraPreset}
+            lightTheme={lightTheme}
+            crowdCount={crowdCount}
+            dynamicGrowth={dynamicGrowth}
+            lighterMode={lighterMode}
+            artistName={artistName}
+            stageLogo={stageLogo}
+            facePhoto={facePhoto}
+            visualsMode={visualsMode}
+            fxEvent={fxEvent}
+            roomState={roomState}
+            roomEmote={roomEmote}
+            roomCheer={roomCheer}
+            onFrame={handleFrame}
+          />
+        </Suspense>
+      )}
 
-      <BlingLayer frame={frame} hidden={zenMode} />
+      <BlingLayer frame={frame} hidden={zenMode || !currentUser} />
 
       <TopBar
         setup={setup}
@@ -1202,28 +1247,19 @@ export function App() {
         zenMode={zenMode}
         uiTheme={uiTheme}
         onChangeUiTheme={setUiTheme}
-        onToggleZen={() => setZenMode((v) => !v)}
-        onOpenSettings={() => setSettingsOpen((v) => !v)}
+        onToggleZen={handleToggleZen}
+        onOpenSettings={handleToggleSettings}
         audienceOnly={isAudience}
         artistName={artistName}
         currentUsername={currentUser?.username}
-        onLogout={() => {
-          roomManagerRef.current?.leaveRoom();
-          setRoomShowDetails(null);
-          setChatMessages([]);
-          saveActiveUser(null);
-          setCurrentUser(null);
-        }}
+        onLogout={handleLogout}
       />
 
       <WebcamPip
         poseTracker={poseTracker}
         pose={pose}
         hidden={zenMode || isAudience}
-        onStop={() => {
-          poseTracker.stop();
-          setPose(createEmptyPose());
-        }}
+        onStop={handleStopPose}
       />
 
       <CrowdFeed reactions={reactions} hidden={zenMode} />
@@ -1233,8 +1269,8 @@ export function App() {
           open={chatOpen}
           connected={roomState.connected}
           messages={chatMessages}
-          onClose={() => setChatOpen(false)}
-          onOpenRoom={() => setRoomModalOpen(true)}
+          onClose={handleCloseChat}
+          onOpenRoom={handleOpenRoom}
           onSendChat={roomState.connected ? handleSendChatText : undefined}
         />
       )}

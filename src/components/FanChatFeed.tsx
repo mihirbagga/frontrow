@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { memo, useEffect, useRef, useState, type FormEvent } from 'react';
 import { MessageSquare, Radio, Send, X } from 'lucide-react';
 
 export interface FanChatMessage {
@@ -18,7 +18,7 @@ interface FanChatFeedProps {
   onSendChat?: (text: string) => void;
 }
 
-export function FanChatFeed({
+export const FanChatFeed = memo(function FanChatFeed({
   open,
   connected,
   messages,
@@ -108,4 +108,4 @@ export function FanChatFeed({
       )}
     </aside>
   );
-}
+});

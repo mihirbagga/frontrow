@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { AudioEngine } from '../audio/AudioEngine';
@@ -67,7 +67,7 @@ const CAMERA_PRESETS: Record<
   },
 };
 
-export function WiberStageCanvas({
+export const WiberStageCanvas = memo(function WiberStageCanvas({
   audioEngine,
   poseTracker,
   setup,
@@ -121,8 +121,8 @@ export function WiberStageCanvas({
       stencil: false,
       powerPreference: 'high-performance',
     });
-    // Adaptive resolution: start at up to 1.5x, step down when the GPU can't keep up
-    const maxPixelRatio = Math.min(window.devicePixelRatio, 1.5);
+    // Adaptive resolution: cap at 1.35x for fast fill-rate on HiDPI screens, step down if FPS drops
+    const maxPixelRatio = Math.min(window.devicePixelRatio, 1.35);
     let pixelRatio = maxPixelRatio;
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(container.clientWidth, container.clientHeight);
@@ -140,7 +140,7 @@ export function WiberStageCanvas({
     controls.enabled = cameraPreset === 'orbit';
     controlsRef.current = controls;
 
-    const stage = new StageBuilder(scene);
+    const stage = new StageBuilder(scene, { setup, venue, theme: lightTheme });
     const crowd = new CrowdSystem(scene);
     const avatar = new PerformerAvatar(scene);
     const pyro = new PyroSystem(scene);
@@ -198,6 +198,7 @@ export function WiberStageCanvas({
       raycaster.setFromCamera(rayPointer, camera);
 
       const platters = stage.getDeckPlatterObjects();
+      if (!platters) return;
       const hits = raycaster.intersectObjects([platters.deckA, platters.deckB], true);
       if (hits.length > 0) {
         const hitObj = hits[0].object;
@@ -369,18 +370,32 @@ export function WiberStageCanvas({
         }
       }
 
-      // Throttle React HUD state callback to ~30fps
+      // Throttle React HUD state callback (~25fps when active/pose, ~4fps when idle)
       const now = performance.now();
-      if (now - lastUiUpdate > 32) {
+      const uiInterval = frame.active || pose.active || isDecks ? 40 : 250;
+      if (now - lastUiUpdate > uiInterval) {
         lastUiUpdate = now;
         onFrameRef.current(frame, pose, mixer, crowd.getVisibleCount());
       }
     };
 
+    // Pause render loop automatically when browser tab is hidden to save GPU/battery
+    const handleVisibility = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      } else if (!rafId) {
+        clock.getDelta();
+        animate();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
     animate();
 
     return () => {
       cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('resize', handleResize);
       renderer.domElement.removeEventListener('pointerdown', handleCanvasPointerDown);
       window.removeEventListener('pointermove', handlePointerMove);
@@ -483,4 +498,4 @@ export function WiberStageCanvas({
   }, [cameraPreset, lightTheme]);
 
   return <div ref={containerRef} className="wiber-canvas-root" />;
-}
+});

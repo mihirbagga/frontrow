@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { AudioFrame } from '../types/wiber';
 
 interface BlingLayerProps {
@@ -21,7 +21,7 @@ interface ConfettiPiece {
 }
 
 /** Floating music notes, edge glow, sparkles and drop confetti layered over the stage. */
-export function BlingLayer({ frame, hidden }: BlingLayerProps) {
+export const BlingLayer = memo(function BlingLayer({ frame, hidden }: BlingLayerProps) {
   const notes = useMemo(
     () =>
       Array.from({ length: 16 }, (_, i) => ({
@@ -131,4 +131,4 @@ export function BlingLayer({ frame, hidden }: BlingLayerProps) {
       )}
     </div>
   );
-}
+});

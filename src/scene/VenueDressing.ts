@@ -227,13 +227,16 @@ interface FloorLook {
 export class VenueDressing {
   public readonly root = new THREE.Group();
   private groups: Partial<Record<VenueId, THREE.Group>> = {};
-  private floors: Record<VenueId, FloorLook>;
+  private floors: Partial<Record<VenueId, FloorLook>> = {};
   private active: VenueId = 'dayafterland';
+  private buildingVenue: VenueId = 'dayafterland';
 
   // animated bits
   private screenCanvas = document.createElement('canvas');
+  private screenCtx: CanvasRenderingContext2D;
   private screenTex: THREE.CanvasTexture;
   private screenFrame = 0;
+  private beachWaveFrame = 0;
   private waveGeo: THREE.PlaneGeometry | null = null;
   private waveBase: Float32Array | null = null;
   private flames: THREE.InstancedMesh | null = null;
@@ -243,44 +246,88 @@ export class VenueDressing {
   private mirrorBall: THREE.Mesh | null = null;
   private ballSpots: THREE.InstancedMesh | null = null;
   private candles: THREE.InstancedMesh | null = null;
-  private glowMats: THREE.MeshBasicMaterial[] = [];
+  private glowMatsByVenue: Partial<Record<VenueId, THREE.MeshBasicMaterial[]>> = {};
   private tmpM = new THREE.Matrix4();
   private tmpM2 = new THREE.Matrix4();
 
   constructor() {
-    const sand = TEX.sand();
-    this.floors = {
-      dayafterland: { map: TEX.grass(), color: '#9aa58f', roughness: 0.95, metalness: 0, grid: false },
-      beach: { map: sand, color: '#ffffff', roughness: 0.95, metalness: 0, grid: false },
-      sundowner: { map: TEX.deck(), color: '#c9b39a', roughness: 0.7, metalness: 0.05, grid: false },
-      club: { map: TEX.clubTile(), color: '#ffffff', roughness: 0.3, metalness: 0.4, grid: true },
-      lounge: { map: TEX.woodFloor(), color: '#d8c0a8', roughness: 0.55, metalness: 0.05, grid: false },
-      boiler360: { map: TEX.concrete(), color: '#b8b8c0', roughness: 0.8, metalness: 0.1, grid: false },
-      auditorium: { map: TEX.clubTile(), color: '#3b1520', roughness: 0.94, metalness: 0.02, grid: false },
-    };
-
     this.screenCanvas.width = 128;
     this.screenCanvas.height = 72;
+    this.screenCtx = this.screenCanvas.getContext('2d')!;
     this.screenTex = new THREE.CanvasTexture(this.screenCanvas);
     this.screenTex.colorSpace = THREE.SRGBColorSpace;
+  }
 
-    this.groups.dayafterland = this.buildFestival();
-    this.groups.beach = this.buildBeach(sand);
-    this.groups.sundowner = this.buildRooftop();
-    this.groups.club = this.buildClub();
-    this.groups.lounge = this.buildLounge();
-    this.groups.boiler360 = this.buildBoiler();
-    this.groups.auditorium = this.buildAuditorium();
-    Object.values(this.groups).forEach((g) => {
-      g!.visible = false;
-      this.root.add(g!);
-    });
+  private getFloor(venue: VenueId): FloorLook {
+    const cached = this.floors[venue];
+    if (cached) return cached;
+    let look: FloorLook;
+    switch (venue) {
+      case 'dayafterland':
+        look = { map: TEX.grass(), color: '#9aa58f', roughness: 0.95, metalness: 0, grid: false };
+        break;
+      case 'beach':
+        look = { map: TEX.sand(), color: '#ffffff', roughness: 0.95, metalness: 0, grid: false };
+        break;
+      case 'sundowner':
+        look = { map: TEX.deck(), color: '#c9b39a', roughness: 0.7, metalness: 0.05, grid: false };
+        break;
+      case 'club':
+        look = { map: TEX.clubTile(), color: '#ffffff', roughness: 0.3, metalness: 0.4, grid: true };
+        break;
+      case 'lounge':
+        look = { map: TEX.woodFloor(), color: '#d8c0a8', roughness: 0.55, metalness: 0.05, grid: false };
+        break;
+      case 'boiler360':
+        look = { map: TEX.concrete(), color: '#b8b8c0', roughness: 0.8, metalness: 0.1, grid: false };
+        break;
+      case 'auditorium':
+        look = { map: TEX.clubTile(), color: '#3b1520', roughness: 0.94, metalness: 0.02, grid: false };
+        break;
+    }
+    this.floors[venue] = look;
+    return look;
+  }
+
+  private ensureVenueGroup(venue: VenueId): THREE.Group {
+    const existing = this.groups[venue];
+    if (existing) return existing;
+    this.buildingVenue = venue;
+    let grp: THREE.Group;
+    switch (venue) {
+      case 'dayafterland':
+        grp = this.buildFestival();
+        break;
+      case 'beach':
+        grp = this.buildBeach(this.getFloor('beach').map);
+        break;
+      case 'sundowner':
+        grp = this.buildRooftop();
+        break;
+      case 'club':
+        grp = this.buildClub();
+        break;
+      case 'lounge':
+        grp = this.buildLounge();
+        break;
+      case 'boiler360':
+        grp = this.buildBoiler();
+        break;
+      case 'auditorium':
+        grp = this.buildAuditorium();
+        break;
+    }
+    grp.visible = false;
+    this.groups[venue] = grp;
+    this.root.add(grp);
+    return grp;
   }
 
   // ------------------------------------------------------------------ builders
   private glow(color: string): THREE.MeshBasicMaterial {
     const m = new THREE.MeshBasicMaterial({ color, toneMapped: false });
-    this.glowMats.push(m);
+    const list = this.glowMatsByVenue[this.buildingVenue] ?? (this.glowMatsByVenue[this.buildingVenue] = []);
+    list.push(m);
     return m;
   }
 
@@ -748,10 +795,11 @@ export class VenueDressing {
   // ------------------------------------------------------------------ runtime
   public setVenue(venue: VenueId, floorMat: THREE.MeshStandardMaterial, grid: THREE.Object3D): void {
     this.active = venue;
+    this.ensureVenueGroup(venue);
     Object.entries(this.groups).forEach(([id, grp]) => {
-      grp!.visible = id === venue;
+      if (grp) grp.visible = id === venue;
     });
-    const f = this.floors[venue];
+    const f = this.getFloor(venue);
     floorMat.map = f.map;
     floorMat.color.set(f.color);
     floorMat.roughness = f.roughness;
@@ -762,11 +810,14 @@ export class VenueDressing {
 
   public update(frame: AudioFrame, elapsed: number): void {
     const pulse = 0.7 + frame.energy * 0.6 + frame.beatImpulse * 0.4;
-    this.glowMats.forEach((m) => {
-      // keep base hue, modulate brightness subtly (stored hue in userData on first call)
-      if (!m.userData.base) m.userData.base = m.color.clone();
-      m.color.copy(m.userData.base as THREE.Color).multiplyScalar(pulse);
-    });
+    const activeGlows = this.glowMatsByVenue[this.active];
+    if (activeGlows) {
+      for (let i = 0; i < activeGlows.length; i++) {
+        const m = activeGlows[i];
+        if (!m.userData.base) m.userData.base = m.color.clone();
+        m.color.copy(m.userData.base as THREE.Color).multiplyScalar(pulse);
+      }
+    }
 
     switch (this.active) {
       case 'dayafterland': {
@@ -782,7 +833,7 @@ export class VenueDressing {
         break;
       }
       case 'beach': {
-        if (this.waveGeo && this.waveBase) {
+        if (this.waveGeo && this.waveBase && this.beachWaveFrame++ % 2 === 0) {
           const pos = this.waveGeo.attributes.position as THREE.BufferAttribute;
           const arr = pos.array as Float32Array;
           for (let i = 0; i < pos.count; i++) {
@@ -824,7 +875,7 @@ export class VenueDressing {
 
   /** Cheap spectrum visualizer for the festival side screens (128x72 canvas). */
   private paintScreen(frame: AudioFrame, elapsed: number): void {
-    const g = this.screenCanvas.getContext('2d')!;
+    const g = this.screenCtx;
     const w = 128;
     const h = 72;
     const grad = g.createLinearGradient(0, 0, w, h);

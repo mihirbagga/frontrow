@@ -138,22 +138,52 @@ export class StageBuilder {
   private standupSpotConeMat!: THREE.MeshBasicMaterial;
   private standupPoolMat!: THREE.MeshBasicMaterial;
 
-  constructor(private scene: THREE.Scene) {
+  private builtSetups = new Set<StageSetupId>();
+
+  constructor(
+    private scene: THREE.Scene,
+    initial?: { setup?: StageSetupId; venue?: VenueId; theme?: LightThemeId },
+  ) {
+    const initSetup = initial?.setup ?? 'dj';
+    const initVenue = initial?.venue ?? 'dayafterland';
+    const initTheme = initial?.theme ?? 'neon';
+
+    this.activeSetup = initSetup;
+    this.activeVenue = initVenue;
+    this.activeTheme = initTheme;
+
     this.buildLights();
     this.buildVenue();
     this.buildClubHall();
-    this.buildDjSetup();
-    this.buildVocalSetup();
-    this.buildGuitarSetup();
-    this.buildPianoSetup();
-    this.buildStandupSetup();
+    this.ensureSetupBuilt(initSetup);
 
     Object.values(this.setupGroups).forEach((g) => this.root.add(g));
     this.root.add(this.dressing.root);
-    this.setSetup('dj');
-    this.setTheme('neon');
-    this.setVenue('dayafterland');
+    this.setSetup(initSetup);
+    this.setTheme(initTheme);
     this.scene.add(this.root);
+  }
+
+  private ensureSetupBuilt(setup: StageSetupId): void {
+    if (this.builtSetups.has(setup)) return;
+    this.builtSetups.add(setup);
+    switch (setup) {
+      case 'dj':
+        this.buildDjSetup();
+        break;
+      case 'vocal':
+        this.buildVocalSetup();
+        break;
+      case 'guitar':
+        this.buildGuitarSetup();
+        break;
+      case 'piano':
+        this.buildPianoSetup();
+        break;
+      case 'standup':
+        this.buildStandupSetup();
+        break;
+    }
   }
 
   private buildLights(): void {
@@ -1874,7 +1904,8 @@ export class StageBuilder {
     return this.visualWallTex.getMode();
   }
 
-  public getDeckPlatterObjects(): { deckA: THREE.Object3D; deckB: THREE.Object3D } {
+  public getDeckPlatterObjects(): { deckA: THREE.Object3D; deckB: THREE.Object3D } | null {
+    if (!this.leftPlatter || !this.rightPlatter) return null;
     return { deckA: this.leftPlatter, deckB: this.rightPlatter };
   }
 
@@ -1938,6 +1969,7 @@ export class StageBuilder {
   }
 
   public setSetup(setup: StageSetupId): void {
+    this.ensureSetupBuilt(setup);
     this.activeSetup = setup;
     (Object.keys(this.setupGroups) as StageSetupId[]).forEach((key) => {
       this.setupGroups[key].visible = key === setup;
@@ -2105,9 +2137,11 @@ export class StageBuilder {
       this.eqBarMats[i].emissiveIntensity = 0.65 + val * 2.2;
     }
 
-    // Update animated CanvasTextures (~25fps) for main visual LED screens, CDJ waveforms, and Set Timer
+    // Update animated CanvasTextures (~20fps when active, ~5fps when idle to save GPU texture uploads)
+    const anyDeckPlaying = Boolean(isDecksMode && mixer && (mixer.deckA.playing || mixer.deckB.playing));
+    const texInterval = frame.active || anyDeckPlaying ? 0.05 : 0.2;
     this.visualTexClock += dt;
-    if (this.visualTexClock >= 0.04) {
+    if (this.visualTexClock >= texInterval) {
       this.visualTexClock = 0;
       this.visualWallTex.update(frame, elapsed, this.activeTheme, this.artistName);
       if (this.activeSetup === 'dj') {

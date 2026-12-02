@@ -99,8 +99,15 @@ export class AudioEngine {
   // Beat & DSP tracking
   private lastTime = performance.now();
   private beatHistory: number[] = [];
-  private energyHistory: number[] = [];
-  private bassHistory: number[] = [];
+  private energyRing = new Float32Array(48);
+  private energyRingIdx = 0;
+  private energyRingCount = 0;
+  private energyRingSum = 0;
+  private bassRing = new Float32Array(40);
+  private bassRingIdx = 0;
+  private bassRingCount = 0;
+  private bassRingSum = 0;
+  private barsBuffer = new Array<number>(24).fill(0);
   private lastBeatMs = 0;
   private detectedBpm = 124;
   private beatImpulse = 0;
@@ -1078,7 +1085,7 @@ export class AudioEngine {
         genre: 'ambient',
         buildupIntensity: 0,
         melodyLift: 0,
-        bars: [...INITIAL_BARS],
+        bars: INITIAL_BARS,
         pitch: this.lastPitch,
         active: false,
       };
@@ -1095,21 +1102,10 @@ export class AudioEngine {
     const sampleRate = this.ctx.sampleRate;
     const binHz = sampleRate / this.analyser.fftSize;
 
-    const bandAvg = (minHz: number, maxHz: number): number => {
-      const start = Math.max(0, Math.floor(minHz / binHz));
-      const end = Math.min(this.freqData.length - 1, Math.ceil(maxHz / binHz));
-      if (end <= start) return 0;
-      let sum = 0;
-      for (let i = start; i <= end; i++) {
-        sum += this.freqData[i];
-      }
-      return sum / ((end - start + 1) * 255);
-    };
-
-    let rawBass = bandAvg(24, 140);
-    let rawLowMid = bandAvg(140, 420);
-    let rawMid = bandAvg(420, 2400);
-    let rawHigh = bandAvg(2400, 11000);
+    let rawBass = this.bandAvg(24, 140, binHz);
+    let rawLowMid = this.bandAvg(140, 420, binHz);
+    let rawMid = this.bandAvg(420, 2400, binHz);
+    let rawHigh = this.bandAvg(2400, 11000, binHz);
 
     // RMS from time domain
     let sq = 0;
@@ -1158,11 +1154,12 @@ export class AudioEngine {
         this.beatCount = (this.beatCount % 4) + 1;
         this.beatImpulse = 1.0;
       }
-      synthBars = Array.from({ length: 24 }, (_, idx) => {
+      for (let idx = 0; idx < 24; idx++) {
         const t = idx / 23;
         const base = t < 0.25 ? rawBass : t < 0.55 ? rawLowMid : t < 0.8 ? rawMid : rawHigh;
-        return Math.min(1, base * (0.7 + 0.35 * Math.sin(this.beatPhase * (1 + (idx % 3)))));
-      });
+        this.barsBuffer[idx] = Math.min(1, base * (0.7 + 0.35 * Math.sin(this.beatPhase * (1 + (idx % 3)))));
+      }
+      synthBars = this.barsBuffer;
     }
 
     // Smooth bands (fast attack, musical release)
@@ -1188,15 +1185,19 @@ export class AudioEngine {
     }
     flux /= maxFluxBin;
 
-    this.energyHistory.push(rawEnergy);
-    if (this.energyHistory.length > 48) this.energyHistory.shift();
-    const avgEnergy =
-      this.energyHistory.reduce((a, b) => a + b, 0) / Math.max(1, this.energyHistory.length);
+    this.energyRingSum -= this.energyRing[this.energyRingIdx];
+    this.energyRing[this.energyRingIdx] = rawEnergy;
+    this.energyRingSum += rawEnergy;
+    this.energyRingIdx = (this.energyRingIdx + 1) % 48;
+    if (this.energyRingCount < 48) this.energyRingCount++;
+    const avgEnergy = this.energyRingSum / this.energyRingCount;
 
-    this.bassHistory.push(rawBass);
-    if (this.bassHistory.length > 40) this.bassHistory.shift();
-    const avgBass =
-      this.bassHistory.reduce((a, b) => a + b, 0) / Math.max(1, this.bassHistory.length);
+    this.bassRingSum -= this.bassRing[this.bassRingIdx];
+    this.bassRing[this.bassRingIdx] = rawBass;
+    this.bassRingSum += rawBass;
+    this.bassRingIdx = (this.bassRingIdx + 1) % 40;
+    if (this.bassRingCount < 40) this.bassRingCount++;
+    const avgBass = this.bassRingSum / this.bassRingCount;
 
     const minBeatInterval = 260; // max ~230 BPM
     let isBeat = false;
@@ -1287,8 +1288,8 @@ export class AudioEngine {
       this.crowdGain.gain.setTargetAtTime(targetMurmur, this.ctx.currentTime, 0.25);
     }
 
-    // Compute 24 log-ish spectrum bars
-    const bars: number[] = synthBars ?? new Array<number>(24);
+    // Compute 24 log-ish spectrum bars into preallocated buffer
+    const bars = synthBars ?? this.barsBuffer;
     if (!synthBars) {
       const barBoost = this.mode === 'mic' ? Math.min(3.8, 0.5 / Math.max(0.12, this.micPeakEnv)) : 1;
       for (let b = 0; b < 24; b++) {
@@ -1386,6 +1387,17 @@ export class AudioEngine {
       pitch: this.lastPitch,
       active: true,
     };
+  }
+
+  private bandAvg(minHz: number, maxHz: number, binHz: number): number {
+    const start = Math.max(0, Math.floor(minHz / binHz));
+    const end = Math.min(this.freqData.length - 1, Math.ceil(maxHz / binHz));
+    if (end <= start) return 0;
+    let sum = 0;
+    for (let i = start; i <= end; i++) {
+      sum += this.freqData[i];
+    }
+    return sum / ((end - start + 1) * 255);
   }
 
   public dispose(): void {

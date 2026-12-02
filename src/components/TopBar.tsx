@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import {
   Camera,
   Eye,
@@ -51,7 +52,7 @@ const VIBE_LABELS: Record<AudioFrame['vibe'], { label: string; badgeClass: strin
   drop: { label: 'EUPHORIC DROP', badgeClass: 'vibe-drop' },
 };
 
-export function TopBar({
+export const TopBar = memo(function TopBar({
   setup,
   venue,
   cameraPreset,
@@ -233,4 +234,4 @@ export function TopBar({
       </div>
     </header>
   );
-}
+});

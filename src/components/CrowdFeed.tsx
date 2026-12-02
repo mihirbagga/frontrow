@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { CrowdReaction } from '../types/wiber';
 
 interface CrowdFeedProps {
@@ -5,7 +6,7 @@ interface CrowdFeedProps {
   hidden?: boolean;
 }
 
-export function CrowdFeed({ reactions, hidden }: CrowdFeedProps) {
+export const CrowdFeed = memo(function CrowdFeed({ reactions, hidden }: CrowdFeedProps) {
   if (hidden || reactions.length === 0) return null;
 
   return (
@@ -17,4 +18,4 @@ export function CrowdFeed({ reactions, hidden }: CrowdFeedProps) {
       ))}
     </aside>
   );
-}
+});

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import {
   AudioLines,
   ChevronDown,
@@ -120,7 +121,7 @@ const SETUP_CHOICES: Array<{ id: StageSetupId; label: string; Icon: typeof Disc3
   { id: 'standup', label: 'Stand-Up', Icon: Drama },
 ];
 
-export function ControlDock({
+export const ControlDock = memo(function ControlDock({
   setup,
   onSelectSetup,
   venue,
@@ -606,4 +607,4 @@ export function ControlDock({
       )}
     </footer>
   );
-}
+});

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw, X } from 'lucide-react';
 
 interface TeleprompterOverlayProps {
@@ -8,7 +8,7 @@ interface TeleprompterOverlayProps {
   onClose: () => void;
 }
 
-export function TeleprompterOverlay({
+export const TeleprompterOverlay = memo(function TeleprompterOverlay({
   open,
   text,
   speed,
@@ -70,4 +70,4 @@ export function TeleprompterOverlay({
       </div>
     </div>
   );
-}
+});

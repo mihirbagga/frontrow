@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { Video, X } from 'lucide-react';
 import type { PoseTracker } from '../motion/PoseTracker';
 import type { PerformerPose } from '../types/wiber';
@@ -10,7 +10,7 @@ interface WebcamPipProps {
   onStop: () => void;
 }
 
-export function WebcamPip({ poseTracker, pose, hidden, onStop }: WebcamPipProps) {
+export const WebcamPip = memo(function WebcamPip({ poseTracker, pose, hidden, onStop }: WebcamPipProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -65,4 +65,4 @@ export function WebcamPip({ poseTracker, pose, hidden, onStop }: WebcamPipProps)
       </div>
     </div>
   );
-}
+});
