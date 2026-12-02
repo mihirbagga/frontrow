@@ -47,26 +47,71 @@ function makeNameBadgeTexture(label: string, accent: string): THREE.CanvasTextur
 }
 
 function makeBannerSignTexture(text: string, accent: string): THREE.CanvasTexture {
+  const W = 1024, H = 512;
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 256;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#070913';
-    ctx.fillRect(0, 0, 512, 256);
+    // Bright, saturated background gradient so it reads against dark crowds
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#ffffff');
+    bg.addColorStop(0.4, '#fffde0');
+    bg.addColorStop(1, '#fff0b3');
+    ctx.fillStyle = bg;
+    // Rounded rect background
+    const r = 36;
+    ctx.beginPath();
+    ctx.moveTo(r, 0); ctx.lineTo(W - r, 0);
+    ctx.arcTo(W, 0, W, r, r); ctx.lineTo(W, H - r);
+    ctx.arcTo(W, H, W - r, H, r); ctx.lineTo(r, H);
+    ctx.arcTo(0, H, 0, H - r, r); ctx.lineTo(0, r);
+    ctx.arcTo(0, 0, r, 0, r);
+    ctx.closePath();
+    ctx.fill();
 
-    const grad = ctx.createLinearGradient(0, 0, 512, 256);
-    grad.addColorStop(0, accent);
-    grad.addColorStop(1, '#ff2e93');
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = 14;
-    ctx.strokeRect(10, 10, 492, 236);
+    // Bold accent border (thick neon stripe along top & bottom edges)
+    const borderGrad = ctx.createLinearGradient(0, 0, W, 0);
+    borderGrad.addColorStop(0, accent);
+    borderGrad.addColorStop(0.5, '#ff2e93');
+    borderGrad.addColorStop(1, accent);
+    ctx.strokeStyle = borderGrad;
+    ctx.lineWidth = 28;
+    ctx.beginPath();
+    ctx.moveTo(r, 14); ctx.lineTo(W - r, 14);
+    ctx.arcTo(W - 14, 14, W - 14, r, r - 14);
+    ctx.lineTo(W - 14, H - r);
+    ctx.arcTo(W - 14, H - 14, W - r, H - 14, r - 14);
+    ctx.lineTo(r, H - 14);
+    ctx.arcTo(14, H - 14, 14, H - r, r - 14);
+    ctx.lineTo(14, r);
+    ctx.arcTo(14, 14, r, 14, r - 14);
+    ctx.closePath();
+    ctx.stroke();
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 54px Inter, system-ui, sans-serif';
+    // Text: multi-pass for strong glow effect
+    const label = text.toUpperCase().slice(0, 16);
+    // Auto-fit font size
+    let fontSize = 180;
+    ctx.font = `900 ${fontSize}px "Arial Black", Arial, sans-serif`;
+    while (ctx.measureText(label).width > W - 80 && fontSize > 60) {
+      fontSize -= 8;
+      ctx.font = `900 ${fontSize}px "Arial Black", Arial, sans-serif`;
+    }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text.toUpperCase().slice(0, 18), 256, 128);
+    const cx = W / 2, cy = H / 2;
+
+    // Glow halo (accent color)
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 40;
+    ctx.fillStyle = accent;
+    ctx.fillText(label, cx, cy);
+
+    // Second pass: white core text, no shadow
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#1a0030';
+    ctx.fillText(label, cx, cy);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -174,8 +219,10 @@ export class RoomStageLayer {
       side: THREE.DoubleSide,
       toneMapped: false,
     });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.46), bannerMat);
-    sign.position.set(0, 0.96, 0);
+    // Larger sign (1.4 × 0.7) — 50% bigger than before — tilted slightly toward stage
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.7), bannerMat);
+    sign.position.set(0, 1.05, 0);
+    sign.rotation.x = -0.18; // tilt face toward stage/camera
     bannerGroup.add(sign);
     bannerGroup.visible = !!peer.bannerText;
     rightArm.add(bannerGroup);
