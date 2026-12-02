@@ -142,9 +142,7 @@ export function App() {
   const [prompterSpeed, setPrompterSpeed] = useState(14);
 
   const [recording, setRecording] = useState(false);
-  const [reelsMode, setReelsMode] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches,
-  );
+  const [reelsMode, setReelsMode] = useState(false);
   const [gigReport, setGigReport] = useState<GigReport | null>(null);
 
   const [sourceMode, setSourceMode] = useState<AudioSourceMode>('groove');
@@ -231,7 +229,11 @@ export function App() {
   } | null>(null);
   const [bannerOpen, setBannerOpen] = useState(false);
   const [bannerDraft, setBannerDraft] = useState('DROP IT!');
-  const [pendingRoomCode, setPendingRoomCode] = useState<string | null>(null);
+  const [pendingRoomCode, setPendingRoomCode] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const code = new URLSearchParams(window.location.search).get('room');
+    return code ? code.trim().toUpperCase() : null;
+  });
   const [roomShowDetails, setRoomShowDetails] = useState<RoomShowDetails | null>(null);
   const [fanJoinName, setFanJoinName] = useState<string>(() => {
     try {
@@ -943,6 +945,8 @@ export function App() {
   );
 
   const isAudience = roomState.connected && roomState.selfRole === 'fan';
+  // Fans opening an invite link only need a display name, no Backstage Pass / password
+  const fanGuest = !currentUser && (Boolean(pendingRoomCode) || isAudience);
   const isAudienceRef = useRef(isAudience);
   isAudienceRef.current = isAudience;
 
@@ -1257,7 +1261,7 @@ export function App() {
       className={`wiber-app vibe-${frame.vibe} ${frame.active ? 'is-live' : ''} ${frame.dropPulse > 0.35 ? 'is-drop' : ''}`}
     >
       <audio ref={remoteAudioElRef} autoPlay playsInline style={{ display: 'none' }} />
-      {(currentUser || demoGuestMode) && (
+      {(currentUser || demoGuestMode || fanGuest) && (
         <Suspense fallback={<div className="wiber-canvas-root" />}>
           <WiberStageCanvas
             audioEngine={audioEngine}
@@ -1284,7 +1288,7 @@ export function App() {
         </Suspense>
       )}
 
-      <BlingLayer frame={frame} hidden={zenMode || (!currentUser && !demoGuestMode)} />
+      <BlingLayer frame={frame} hidden={zenMode || (!currentUser && !demoGuestMode && !fanGuest)} />
 
       <TopBar
         setup={setup}
@@ -1377,7 +1381,7 @@ export function App() {
         </Suspense>
       )}
 
-      {!currentUser && !demoGuestMode && (
+      {!currentUser && !demoGuestMode && !fanGuest && (
         <AuthGateModal
           inviteRoomCode={pendingRoomCode}
           onAuthenticated={(user) => {
@@ -1588,7 +1592,7 @@ export function App() {
         </div>
       )}
 
-      {currentUser && pendingRoomCode && !roomState.connected && (
+      {pendingRoomCode && !roomState.connected && (
         <div className="onboarding-overlay">
           <form
             className="onboarding-card fan-join-card"
@@ -1621,10 +1625,10 @@ export function App() {
 
             <h1>
               Join the Crowd.
-              <span className="onboarding-h1-shine">Check in before you step inside.</span>
+              <span className="onboarding-h1-shine">Just enter your name to step inside.</span>
             </h1>
             <p>
-              Set your crowd name, vibe badge, and optional opening 3D banner so the artist and
+              No account or password needed. Pick a crowd name (vibe badge and 3D banner are optional) so the artist and
               front row know who just arrived.
             </p>
 

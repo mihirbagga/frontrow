@@ -3601,3 +3601,50 @@ textarea {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ── Audience auto-hide topbar ───────────────────────────────── */
+.audience-topbar {
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.audience-topbar.is-hiding {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-8px);
+}
+
+/* Small floating pill that lets audience restore the HUD */
+.audience-hud-revive {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  animation: reviveIn 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+@keyframes reviveIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-10px) scale(0.8); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0)    scale(1);   }
+}
+.audience-hud-revive-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(9, 12, 24, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.audience-hud-revive-btn:hover {
+  color: #fff;
+  background: rgba(0, 240, 255, 0.18);
+  box-shadow: 0 0 20px rgba(0, 240, 255, 0.3), 0 6px 24px rgba(0, 0, 0, 0.5);
+}

@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Camera,
   Eye,
@@ -56,6 +56,8 @@ const VIBE_LABELS: Record<AudioFrame['vibe'], { label: string; badgeClass: strin
   drop: { label: 'EUPHORIC DROP', badgeClass: 'vibe-drop' },
 };
 
+const AUTO_HIDE_DELAY = 10_000; // 10 seconds
+
 export const TopBar = memo(function TopBar({
   setup,
   venue,
@@ -83,6 +85,47 @@ export const TopBar = memo(function TopBar({
   const setupShort = STAGE_SETUPS.find((s) => s.id === setup)?.short ?? setup.toUpperCase();
   const venueShort = VENUE_SCENARIOS.find((v) => v.id === venue)?.short ?? venue;
 
+  // Auto-hide for audience members only
+  // Phase: 'visible' → 'hiding' (CSS fade) → 'hidden' (render revive pill)
+  const [hudPhase, setHudPhase] = useState<'visible' | 'hiding' | 'hidden'>('visible');
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const scheduleHide = useCallback(() => {
+    if (!audienceOnly) return;
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
+    setHudPhase('visible');
+    // After delay, start CSS fade (0.6s), then mark fully hidden
+    hideTimerRef.current = setTimeout(() => {
+      setHudPhase('hiding');
+      fadeTimerRef.current = setTimeout(() => setHudPhase('hidden'), 650);
+    }, AUTO_HIDE_DELAY);
+  }, [audienceOnly]);
+
+  const showHud = useCallback(() => {
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
+    setHudPhase('visible');
+    scheduleHide();
+  }, [scheduleHide]);
+
+  // Start timer once audience enters
+  useEffect(() => {
+    if (!audienceOnly) return;
+    scheduleHide();
+    return () => {
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
+    };
+  }, [audienceOnly, scheduleHide]);
+
+  // Reset timer whenever user interacts with the bar
+  const handleInteraction = useCallback(() => {
+    if (!audienceOnly) return;
+    showHud();
+  }, [audienceOnly, showHud]);
+
   if (zenMode) {
     return (
       <div className="zen-float-bar">
@@ -99,8 +142,29 @@ export const TopBar = memo(function TopBar({
     );
   }
 
+  // Audience auto-hide: show a small floating pill to restore the bar
+  if (audienceOnly && hudPhase === 'hidden') {
+    return (
+      <div className="audience-hud-revive" aria-label="Show controls">
+        <button
+          type="button"
+          className="audience-hud-revive-btn"
+          onClick={showHud}
+          title="Show controls"
+        >
+          <Eye size={14} />
+          <span>Show HUD</span>
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <header className="wiber-topbar">
+    <header
+      className={`wiber-topbar${audienceOnly ? ' audience-topbar' : ''}${audienceOnly && hudPhase === 'hiding' ? ' is-hiding' : ''}`}
+      onPointerMove={handleInteraction}
+      onPointerDown={handleInteraction}
+    >
       <div className="brand-cluster">
         <div
           className={`brand-logo ${frame.active ? 'is-live' : ''}`}
