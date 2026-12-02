@@ -1,0 +1,219 @@
+import {
+  Camera,
+  Eye,
+  EyeOff,
+  Flame,
+  Music2,
+  SlidersHorizontal,
+} from 'lucide-react';
+import {
+  STAGE_SETUPS,
+  VENUE_SCENARIOS,
+  type AudioFrame,
+  type CameraPresetId,
+  type StageSetupId,
+  type VenueId,
+} from '../types/wiber';
+import type { UiThemeId } from '../theme/uiThemes';
+import { ThemePicker } from './ThemePicker';
+
+interface TopBarProps {
+  setup: StageSetupId;
+  venue: VenueId;
+  cameraPreset: CameraPresetId;
+  onSelectCamera: (cam: CameraPresetId) => void;
+  frame: AudioFrame;
+  recording: boolean;
+  zenMode: boolean;
+  onToggleZen: () => void;
+  onOpenSettings?: () => void;
+  audienceOnly?: boolean;
+  artistName?: string;
+  uiTheme?: UiThemeId;
+  onChangeUiTheme?: (id: UiThemeId) => void;
+}
+
+const CAMERA_OPTIONS: Array<{ id: CameraPresetId; label: string }> = [
+  { id: 'performer', label: 'Stage POV' },
+  { id: 'crowd', label: 'Crowd Cam' },
+  { id: 'side', label: 'Side Stage' },
+  { id: 'drone', label: 'Drone' },
+  { id: 'orbit', label: 'Free Orbit' },
+];
+
+const VIBE_LABELS: Record<AudioFrame['vibe'], { label: string; badgeClass: string }> = {
+  waiting: { label: 'Listening...', badgeClass: 'vibe-waiting' },
+  swaying: { label: 'Swaying', badgeClass: 'vibe-swaying' },
+  grooving: { label: 'Grooving', badgeClass: 'vibe-grooving' },
+  hyped: { label: 'Hyped!', badgeClass: 'vibe-hyped' },
+  drop: { label: 'EUPHORIC DROP', badgeClass: 'vibe-drop' },
+};
+
+export function TopBar({
+  setup,
+  venue,
+  cameraPreset,
+  onSelectCamera,
+  frame,
+  recording,
+  zenMode,
+  onToggleZen,
+  onOpenSettings,
+  audienceOnly = false,
+  artistName = 'FRONTROW LIVE',
+  uiTheme,
+  onChangeUiTheme,
+}: TopBarProps) {
+  const vibeInfo = VIBE_LABELS[frame.vibe];
+  const visibleCams = audienceOnly
+    ? CAMERA_OPTIONS.filter((c) => c.id !== 'performer')
+    : CAMERA_OPTIONS;
+  const setupShort = STAGE_SETUPS.find((s) => s.id === setup)?.short ?? setup.toUpperCase();
+  const venueShort = VENUE_SCENARIOS.find((v) => v.id === venue)?.short ?? venue;
+
+  if (zenMode) {
+    return (
+      <div className="zen-float-bar">
+        <button
+          type="button"
+          className="glass-btn"
+          onClick={onToggleZen}
+          title="Show Studio Controls (H)"
+        >
+          <Eye size={16} />
+          <span>Show HUD</span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <header className="wiber-topbar">
+      <div className="brand-cluster">
+        <div
+          className={`brand-logo ${frame.active ? 'is-spinning' : ''}`}
+          style={{ transform: `scale(${1 + (frame.active ? frame.beatImpulse : 0) * 0.12})` }}
+        >
+          <span className="brand-logo-grooves" />
+          <span className="brand-logo-label">
+            <Music2 size={11} />
+          </span>
+        </div>
+        <div>
+          <div className="brand-title" data-text="FRONTROW">FRONTROW</div>
+          <div className="brand-sub">
+            <span className="brand-eq" aria-hidden="true">
+              {[2, 6, 10, 15, 20].map((b) => (
+                <i
+                  key={b}
+                  style={{ transform: `scaleY(${frame.active ? 0.2 + (frame.bars[b] ?? 0) * 0.8 : 0.2})` }}
+                />
+              ))}
+            </span>
+            Perform Live · Pack the Room
+          </div>
+        </div>
+      </div>
+
+      {/* Compact Stage Summary Badge or Live Audience Banner */}
+      {audienceOnly ? (
+        <div className="pill-group" aria-label="Live Performance Info">
+          <span className="pill-btn is-active" style={{ cursor: 'default' }}>
+            LIVE AUDIENCE · {artistName.toUpperCase()}
+          </span>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="pill-group stage-summary-pill"
+          onClick={onOpenSettings}
+          title="Change stage name, instrument, venue, or lighting theme in Settings"
+        >
+          <span className="pill-btn is-active">
+            <SlidersHorizontal size={13} />
+            <span>
+              {(artistName.trim() || 'FRONTROW LIVE')} · {setupShort} · {venueShort}
+            </span>
+          </span>
+        </button>
+      )}
+
+      {/* Live Hype + BPM + Pitch Telemetry */}
+      <div className="telemetry-panel">
+        {setup !== 'standup' && (
+          <>
+            <div className="bpm-chip">
+              <span className={`beat-dot ${frame.beatImpulse > 0.45 ? 'is-lit' : ''}`} />
+              <span className="bpm-value">{frame.active ? frame.bpm : '--'}</span>
+              <span className="bpm-unit">BPM</span>
+            </div>
+
+            <div className="bpm-chip pitch-chip" title="Live Pitch & Key">
+              <span className="bpm-value">{frame.pitch.note}</span>
+              <span className="bpm-unit">
+                {frame.pitch.keyEstimate !== '--' ? frame.pitch.keyEstimate : 'KEY'}
+              </span>
+            </div>
+          </>
+        )}
+
+        {recording && (
+          <div className="rec-live-pill">
+            <span className="rec-dot" />
+            <span>REC</span>
+          </div>
+        )}
+
+        <div className="hype-meter-wrap">
+          <div className="hype-header">
+            <span className="hype-label">
+              <Flame size={13} />
+              {setup === 'standup'
+                ? frame.active
+                  ? 'LIVE STAND-UP'
+                  : 'AUDIENCE ENERGY'
+                : frame.active
+                  ? `${frame.genre.toUpperCase()} • ${frame.mood.toUpperCase()}`
+                  : 'CROWD HYPE'}
+            </span>
+            <span className={`vibe-badge ${vibeInfo.badgeClass}`}>{vibeInfo.label}</span>
+          </div>
+          <div className="hype-track">
+            <div
+              className="hype-fill"
+              style={{ width: `${Math.max(4, frame.hype)}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Camera & Zen Mode */}
+      <div className="right-cluster">
+        <div className="pill-group compact" aria-label="Camera View">
+          <Camera size={14} className="cam-icon" />
+          {visibleCams.map((cam) => (
+            <button
+              key={cam.id}
+              type="button"
+              className={`pill-btn small ${cameraPreset === cam.id ? 'is-active' : ''}`}
+              onClick={() => onSelectCamera(cam.id)}
+            >
+              {cam.label}
+            </button>
+          ))}
+        </div>
+
+        {uiTheme && onChangeUiTheme && <ThemePicker value={uiTheme} onChange={onChangeUiTheme} />}
+
+        <button
+          type="button"
+          className="glass-btn icon-only"
+          onClick={onToggleZen}
+          title="Hide HUD for pure stage view (H)"
+        >
+          <EyeOff size={16} />
+        </button>
+      </div>
+    </header>
+  );
+}
